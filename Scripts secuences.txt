@@ -1,0 +1,30 @@
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_pais 
+        OWNED BY "esquemasProyecto".paises."id_Pais";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_subastadora 
+        OWNED BY "esquemasProyecto".subastadoras."id_Subastadora";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto"."id_flor_corte"
+        OWNED BY "esquemasProyecto"."flores_Corte"."id_FlorCorte";        
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_color 
+        OWNED BY "esquemasProyecto".colores."id_Color";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_productor
+        OWNED BY "esquemasProyecto".productores."id_Productor";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_contrato
+        OWNED BY "esquemasProyecto".contratos."id_Contrato";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_pago_multa
+        OWNED BY "esquemasProyecto"."pagos_Multas"."id_PagoMulta";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_floristeria
+        OWNED BY "esquemasProyecto".floristerias."id_Floristeria";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_contacto
+        OWNED BY "esquemasProyecto"."contactos_Subastas"."id_Contacto";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_lote
+        OWNED BY "esquemasProyecto".lotes."id_Lote";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".codigo_cat_flor
+        OWNED BY "esquemasProyecto"."catalogos_Floristerias".codigo;
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_bouquet
+        OWNED BY "esquemasProyecto"."detalles_Bouquets"."id_Bouquet";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".det_fac_floristeria
+        OWNED BY "esquemasProyecto"."detalles_Fac_Floristerias"."id_Detalle_Factura";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_significado
+        OWNED BY "esquemasProyecto".significados."id_Significado";
+CREATE SEQUENCE IF NOT EXISTS "esquemasProyecto".id_enlace
+        OWNED BY "esquemasProyecto".enlaces."id_Enlace";

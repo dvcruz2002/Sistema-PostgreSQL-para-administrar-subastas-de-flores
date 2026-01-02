@@ -1,0 +1,16 @@
+.formulario{
+    display: flex;
+    justify-content: center;
+    padding: 3rem;
+    line-height: 3;
+    background-image: url(../../../build/img/fondo-form.png);
+    background-repeat: repeat-x;
+    background-position: bottom;
+}
+
+.boton-form{
+    @include boton($azul, block);
+    display: block;
+    margin: 1.5rem auto;
+}
+

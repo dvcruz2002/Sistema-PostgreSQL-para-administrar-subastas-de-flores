@@ -1,0 +1,33 @@
+.catalogo-productores, #flores-productor, #detalles-flor, .catalogo-floristerias{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+.linkFormulario{
+    display: flex;
+    justify-content: center;
+    &:hover{
+        background-color: $azul;
+    }
+    a{
+        text-decoration: none;
+        color: $negro;
+        padding: 1rem;
+    }
+}
+.prod, .flor{
+    max-width: 35rem;
+    margin: 1rem;
+    background-image: url(../../../build/img/fondoProductores.jpg);
+    padding: 1rem;
+    font-weight: $bold;
+    color: $blanco;
+}
+
+.boton-cat{
+    @include boton($naranja, block);
+    margin: 2rem auto;
+}
+.botones-cb{
+    display: flex;
+    justify-content: center;
+}

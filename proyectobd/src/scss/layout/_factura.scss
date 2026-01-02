@@ -1,0 +1,15 @@
+.filtro{
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    line-height: 1.5rem;
+}
+
+.tabla-factura{
+    margin: 3rem auto;
+    th, td{
+        padding: .5rem 1rem;
+        text-align: left;
+    }  
+}

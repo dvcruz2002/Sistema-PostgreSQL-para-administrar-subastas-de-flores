@@ -1,0 +1,294 @@
+CREATE SCHEMA "esquemasProyecto";
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".paises ( 
+     "id_Pais" numeric primary Key, 
+      nombre varchar(25) not null,
+      continente varchar(3) not null,
+      CONSTRAINT continente_valor check(continente in('AC','AS','EU','AME','OC')));
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".subastadoras( 
+     "id_Subastadora" numeric primary Key, 
+     nombre varchar(35) not null,
+     id_pais numeric not null,
+    CONSTRAINT "fk_Pais" foreign key(id_pais) references "esquemasProyecto".paises("id_Pais") ON DELETE CASCADE
+	);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."flores_Corte"
+(
+    "id_FlorCorte" numeric primary key,
+    "nombre_Comun" character varying(20) not null,
+    "genero_Especie" character varying(20) not null,
+    etimologia character varying not null,
+    colores character varying not null,
+    temperatura varchar not null);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".colores(
+   "id_Color" numeric primary key,
+   nombre varchar(15) not null,
+   "codigo_Color" varchar not null,
+   descripcion varchar not null
+   );
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".productores(
+   "id_Productor" numeric primary key,
+   nombre varchar not null unique,
+   "pagina_Web" varchar not null unique,
+    id_pais numeric not null,
+   CONSTRAINT "fk_Pais" foreign key(id_pais) references "esquemasProyecto".paises("id_Pais") ON DELETE CASCADE
+   );
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."catalogos_Productores"(
+   "VBN" numeric not null,
+   "nombre_Flor" varchar not null,
+   id_florcorte numeric not null,
+   id_productor numeric not null,
+   CONSTRAINT "fk_FlorCorte" foreign key(id_florcorte) references "esquemasProyecto"."flores_Corte"("id_FlorCorte") ON DELETE CASCADE,
+   CONSTRAINT "fk_Productor" foreign key(id_productor) references "esquemasProyecto".productores("id_Productor") ON DELETE CASCADE,
+   CONSTRAINT "pk_catalogoProductor" primary key("VBN",id_productor)
+   );
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".contratos( 
+      "id_Contrato" numeric not null,
+	  "fecha_Inicio" date not null,
+      "fecha_Cancelacion" date,
+	  clasificacion varchar(2) not null,
+	  "porcentaje_Produccion" numeric not null,
+	  id_subastadora numeric not null,
+	  id_productor numeric not null,
+	  "id_Subastadora_Base" numeric,
+	  "id_Productor_Base" numeric,
+	  "id_ContratoBase" numeric,
+	  CONSTRAINT clasificacion_check check(clasificacion in('CA','CB','CC','CG','KA')),
+	  CONSTRAINT fk_subastadora foreign key(id_subastadora) references "esquemasProyecto".subastadoras("id_Subastadora") ON DELETE CASCADE,
+	  CONSTRAINT fk_productor foreign key(id_productor) references "esquemasProyecto".productores("id_Productor") ON DELETE CASCADE,
+	  CONSTRAINT "fk_Contrato_Base" foreign key ("id_Subastadora_Base","id_Productor_Base","id_ContratoBase") references "esquemasProyecto".contratos(id_subastadora,id_productor,"id_Contrato")ON DELETE CASCADE,
+	  CONSTRAINT pk_contrato primary key("id_Contrato",id_subastadora,id_productor)
+);
+
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."pagos_Multas"( 
+      "id_PagoMulta" numeric not null,
+      fecha date not null,
+      monto numeric not null,
+      tipo varchar(9) not null,
+      id_contrato numeric not null,
+      id_subastadora_contrato numeric not null,
+      id_productor_contrato numeric not null,
+	  CONSTRAINT "tipo_check" check("tipo" in('MEMBRESIA','COMISION','MULTA')),
+      CONSTRAINT "fk_Contrato" foreign key(id_contrato,id_subastadora_contrato,id_productor_contrato) references "esquemasProyecto".contratos("id_Contrato",id_subastadora,id_productor) ON DELETE CASCADE,
+      CONSTRAINT "pk_PagoMultas" primary key("id_PagoMulta",id_contrato,id_subastadora_contrato,id_productor_contrato)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."detalle_Contratos"(
+   id_subastadora_det_contrato numeric not null,
+   id_productor_det_contrato numeric not null,
+   id_contrato_det_contrato numeric not null, 
+   "id_Productor_Cat" numeric not null,
+    vbn numeric not null,
+    cantidad numeric not null,
+    CONSTRAINT check_productor_det_contrato CHECK (id_productor_det_contrato =  "id_Productor_Cat" ),
+	CONSTRAINT "fk_Contrato_Det" foreign key(id_contrato_det_contrato,id_subastadora_det_contrato,id_productor_det_contrato) references "esquemasProyecto".contratos("id_Contrato",id_subastadora,id_productor) ON DELETE CASCADE,
+    CONSTRAINT "fk_Cat_Productor" foreign key("id_Productor_Cat",vbn) references "esquemasProyecto"."catalogos_Productores"(id_productor,"VBN") ON DELETE CASCADE,
+	CONSTRAINT "pk_Detalle_Contratos" primary key(id_subastadora_det_contrato,id_productor_det_contrato,id_contrato_det_contrato,vbn,"id_Productor_Cat")
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".floristerias(
+        "id_Floristeria" numeric primary key,
+		nombre varchar not null unique,
+		email varchar not null unique,
+		id_pais_floristeria numeric not null,
+		CONSTRAINT "fk_Pais_Origen" foreign key(id_pais_floristeria) references "esquemasProyecto".paises("id_Pais") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."contactos_Subastas"(
+        "id_Contacto" numeric not null,
+		"doc_Identidad" numeric not null unique,
+		"primer_Nombre" varchar not null,
+		"primer_Apellido" varchar not null,
+		"segundo_Apellido" varchar not null,
+		id_floristeria numeric not null,
+		CONSTRAINT "fk_floristeria" foreign key(id_floristeria) references "esquemasProyecto".floristerias("id_Floristeria") ON DELETE CASCADE,
+		CONSTRAINT "pk_Contacto_Subasta" primary key ("id_Contacto",id_floristeria));
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".afiliaciones(
+		id_floristeria_afiliacion numeric not null,
+		id_subastadora_afiliacion numeric not null,
+		CONSTRAINT "fk_Floristeria_Afiliacion" foreign key(id_floristeria_afiliacion) references "esquemasProyecto".floristerias("id_Floristeria") ON DELETE CASCADE,
+		CONSTRAINT "fk_Subastadora_Afiliacion" foreign key(id_subastadora_afiliacion) references "esquemasProyecto".subastadoras("id_Subastadora") ON DELETE CASCADE,
+		CONSTRAINT pk_afiliacion primary key (id_floristeria_afiliacion,id_subastadora_afiliacion));
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."facturas_Subastas"(
+      "numero_Factura" numeric primary key,
+	  "fecha_Emision" date not null,
+	  total numeric not null,
+	  envio varchar(1) not null,
+	  id_subastadora_subasta numeric not null,
+	  id_floristeria_subasta numeric not null,
+	  CONSTRAINT fk_afialiacion foreign key(id_subastadora_subasta,id_floristeria_subasta) references "esquemasProyecto".afiliaciones(id_subastadora_afiliacion,id_floristeria_afiliacion) ON DELETE CASCADE,
+	  CONSTRAINT envio_solicitado check(envio in('S','N'))
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".lotes(
+      "id_Lote" numeric not null,
+	  "BI" numeric not null,
+	  cantidad numeric not null,
+	  "precio_Inicial" numeric not null,
+	  "precio_Final" numeric not null,
+	  numero_factura numeric not null,
+	  id_contrato_lote numeric not null,
+	  id_productor_lote numeric not null,
+	  id_subastadora_lote numeric not null,
+	  id_productor_catologo_lote numeric not null,
+	  vbn_lote numeric not null,
+
+	  CONSTRAINT fk_numero_factura foreign key(numero_factura) references "esquemasProyecto"."facturas_Subastas"("numero_Factura") ON DELETE CASCADE,
+	  CONSTRAINT fk_detalle_contrato foreign key(id_contrato_lote,id_productor_lote,id_subastadora_lote,id_productor_catologo_lote,vbn_lote) 
+	  references "esquemasProyecto"."detalle_Contratos"(id_contrato_det_contrato,id_productor_det_contrato,id_subastadora_det_contrato,"id_Productor_Cat",vbn) ON DELETE CASCADE,
+	  CONSTRAINT pk_lote primary key("id_Lote",id_contrato_lote,id_productor_lote,id_subastadora_lote,id_productor_catologo_lote,vbn_lote)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."catalogos_Floristerias"(
+	 codigo numeric not null,
+	 "nombre_Propio" varchar not null,
+	 descripcion varchar,
+	 id_floristeria_catalogo numeric not null,
+	 id_color numeric not null,
+	 id_flor_corte_catalogo_floristerias numeric not null,
+	 CONSTRAINT fk_color foreign key(id_color) references "esquemasProyecto".colores("id_Color") ON DELETE CASCADE,
+	 CONSTRAINT fk_flor_corte_cat_flor foreign key(id_flor_corte_catalogo_floristerias) 
+	 references "esquemasProyecto"."flores_Corte"("id_FlorCorte") ON DELETE CASCADE,
+	 CONSTRAINT fk_floristeria_cat foreign key(id_floristeria_catalogo) 
+	 references "esquemasProyecto".floristerias("id_Floristeria") ON DELETE CASCADE,
+	 CONSTRAINT pk_catalogo_floristeria primary key(codigo,id_floristeria_catalogo)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."historicos_Precios_Cat_Floristerias"(
+	 "fecha_Inicio" date not null,
+	 "precio_Unitario" numeric not null,
+	 "fecha_Final" date,
+	 "tamaño_Tallo" numeric,
+	 "codigo_Cat_Flor" numeric not null,
+	 id_floristeria numeric not null,
+	 CONSTRAINT fk_cat_floristeria foreign key("codigo_Cat_Flor",id_floristeria) 
+	 references "esquemasProyecto"."catalogos_Floristerias"(codigo,id_floristeria_catalogo) ON DELETE CASCADE,
+	 CONSTRAINT pk_historio_precio_cat_floristeria primary key("fecha_Inicio","codigo_Cat_Flor",id_floristeria)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."detalles_Bouquets"(
+    "id_Bouquet" numeric not null,
+	 "cantidad_Bouquet" numeric not null,
+	 "tallo_Tamaño" numeric,
+	  descripcion varchar,
+	 id_floristeria_bouquet numeric not null,
+	"codigo_Cat_Flor_Bouquet" numeric not null,
+	CONSTRAINT fk_catalogo_floristeria_bouquet foreign key(id_floristeria_bouquet,"codigo_Cat_Flor_Bouquet") 
+	   references "esquemasProyecto"."catalogos_Floristerias"(id_floristeria_catalogo,codigo) ON DELETE CASCADE,
+	CONSTRAINT pk_detalles_bouquets primary key("id_Bouquet",id_floristeria_bouquet,"codigo_Cat_Flor_Bouquet")
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."clientes_Naturales"(
+            "doc_Identidad" numeric primary key,
+			"primer_Nombre" varchar not null,
+			"primer_Apellido" varchar not null,
+			"segundo_Apellido" varchar not null,
+			"segundo_Nombre" varchar
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."clientes_Juridicos"(
+            "doc_Identidad_Empresa" numeric primary key,
+			"nombre_Empresa" varchar not null
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".telefonos(
+            "cod_Int" numeric not null,
+			numero numeric not null,
+			doc_identidad numeric,
+			doc_iden_empresa numeric,
+			id_floristeria numeric,
+			CONSTRAINT fk_cliente_natural foreign key(doc_identidad) 
+			references "esquemasProyecto"."clientes_Naturales"("doc_Identidad") ON DELETE CASCADE,
+			CONSTRAINT fk_cliente_juridico foreign key(doc_iden_empresa) 
+			references "esquemasProyecto"."clientes_Juridicos"("doc_Identidad_Empresa") ON DELETE CASCADE,
+			CONSTRAINT fk_floristeria_telefono foreign key(id_floristeria) 
+			references "esquemasProyecto".floristerias("id_Floristeria" )ON DELETE CASCADE,
+			CONSTRAINT pk_telefono primary key("cod_Int",numero)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."facturas_Floristerias"(
+            "numero_Factura_Floristeria" numeric not null,
+			"fecha_Emision_Fac_Floristeria" date not null,
+			"total_Fac_Floristeria" numeric not null,
+			id_floristeria_fac_floristeria numeric not null,
+			doc_iden_fac_floristeria numeric,
+			doc_iden_empresa_fac_floristeria numeric,
+			CONSTRAINT fk_floristeria_fac_floristeria foreign key(id_floristeria_fac_floristeria )
+			references "esquemasProyecto".floristerias("id_Floristeria") ON DELETE CASCADE,
+			CONSTRAINT fk_cliente_nat_fac foreign key(doc_iden_fac_floristeria)
+			references "esquemasProyecto"."clientes_Naturales"("doc_Identidad") ON DELETE CASCADE,
+			CONSTRAINT fk_cliente_jur_fac foreign key(doc_iden_empresa_fac_floristeria)
+			references "esquemasProyecto"."clientes_Juridicos"("doc_Identidad_Empresa") ON DELETE CASCADE,
+			CONSTRAINT pk_fac_floristerias primary key("numero_Factura_Floristeria",id_floristeria_fac_floristeria)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."detalles_Fac_Floristerias"(
+        "id_Detalle_Factura" numeric not null,
+		 cantidad numeric not null,
+		 "puntuacion_Precio" numeric,
+		 "puntuacion_Calidad" numeric,
+		  promedio numeric,
+		 "codigo_Catalogo_flor" numeric,
+		 "id_floristeria_catalogo_flor" numeric,
+		 "id_Detalle_Bouquet" numeric,
+		 "codigo_Cat_Det_Bouquet" numeric,
+		 "id_floristeria_detalle_bouquet" numeric,
+		 id_floristeria_det_fac_flor numeric not null,
+		 numero_factura numeric not null,
+		 CONSTRAINT fk_cat_floristerias foreign key("codigo_Catalogo_flor","id_floristeria_catalogo_flor")
+		 references "esquemasProyecto"."catalogos_Floristerias"(codigo,id_floristeria_catalogo ) ON DELETE CASCADE,
+         CONSTRAINT fk_det_bouquets foreign key("id_Detalle_Bouquet","codigo_Cat_Det_Bouquet","id_floristeria_detalle_bouquet")
+		 references "esquemasProyecto"."detalles_Bouquets"("id_Bouquet","codigo_Cat_Flor_Bouquet",id_floristeria_bouquet) ON DELETE CASCADE,
+		 CONSTRAINT fk_fac_floristeria foreign key(numero_factura,id_floristeria_det_fac_flor)
+		 references "esquemasProyecto"."facturas_Floristerias"("numero_Factura_Floristeria",id_floristeria_fac_floristeria) ON DELETE CASCADE,
+		 CONSTRAINT pk_det_fac_floristerias primary key("id_Detalle_Factura",numero_factura,id_floristeria_det_fac_flor)
+);
+
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".significados
+(
+    "id_Significado" numeric primary key,
+    "tipo_Significado" varchar not null,
+    "descripcion_Significado" varchar not null
+    CONSTRAINT significado_valor check("tipo_Significado"in('OCASION', 'SENTIMIENTO'))
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto".enlaces(
+         "id_Enlace" numeric not null,
+		 "descripcion_Enlace" varchar,
+		 id_color_enlace numeric,
+		 id_flor_corte numeric,
+		 id_significado numeric not null,
+		 CONSTRAINT fk_color_enlace foreign key(id_color_enlace) 
+		 references "esquemasProyecto".colores("id_Color") ON DELETE CASCADE,
+		 CONSTRAINT fk_flor_corte_enlace foreign key(id_flor_corte) 
+		 references "esquemasProyecto"."flores_Corte"("id_FlorCorte") ON DELETE CASCADE,
+		 CONSTRAINT fk_significado foreign key(id_significado)
+		 references "esquemasProyecto".significados("id_Significado") ON DELETE CASCADE,
+		 CONSTRAINT pk_enlaces primary key("id_Enlace",id_significado)
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."usuarios_Subastadoras"(
+      id SERIAL PRIMARY KEY,
+	  nombre_usuario varchar(25) not null unique,
+      id_subastadora numeric references "esquemasProyecto".subastadoras("id_Subastadora") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."usuarios_Productores"(
+   id SERIAL PRIMARY KEY,
+   nombre_usuario varchar(25) not null unique,
+   id_productor numeric references "esquemasProyecto".productores("id_Productor") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "esquemasProyecto"."usuarios_Floristeria"(
+   id SERIAL PRIMARY KEY,
+   nombre_usuario varchar(25) not null unique,
+   id_floristeria numeric references "esquemasProyecto".floristerias("id_Floristeria") ON DELETE CASCADE
+);

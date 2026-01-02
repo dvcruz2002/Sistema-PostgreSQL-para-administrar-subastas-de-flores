@@ -1,0 +1,600 @@
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_contrato()
+RETURNS TRIGGER AS $$
+DECLARE
+ anio_contrato double precision := DATE_PART('year',NEW."fecha_Inicio");
+ anios double precision[];
+ anio double precision;
+ fechas date[];
+ fecha date;
+BEGIN
+ IF(NEW."id_ContratoBase" IS NULL) THEN
+ SELECT array_agg(DATE_PART('year',"fecha_Inicio")) INTO anios
+ FROM "esquemasProyecto".contratos
+ WHERE id_subastadora = NEW.id_subastadora AND id_productor = NEW.id_productor AND "fecha_Cancelacion" IS NULL;
+ IF(anios IS NOT NULL) THEN
+  FOREACH anio in ARRAY anios LOOP
+   IF(anio_contrato = anio)THEN
+     RAISE EXCEPTION 'Contrato inválido, un productor solo puede tener activo un contrato con una subastadora a la vez';
+    END IF;
+   END LOOP;
+END IF;
+SELECT array_agg("fecha_Cancelacion" ORDER BY "fecha_Cancelacion" DESC) INTO fechas
+ FROM "esquemasProyecto".contratos
+ WHERE id_subastadora = NEW.id_subastadora AND id_productor = NEW.id_productor AND "fecha_Cancelacion" IS NOT NULL;
+IF(fechas IS NOT NULL) THEN
+  FOREACH fecha in ARRAY fechas LOOP
+    IF(NEW."fecha_Inicio" < fecha) THEN
+      RAISE EXCEPTION 'Fecha inválida, el inicio de un nuevo contrato debe ser en una fecha posterior a la finalización del contrato anterior';
+     END IF;
+   END LOOP;
+ END IF;
+END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER validar_contrato
+BEFORE INSERT ON "esquemasProyecto".contratos
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_contrato();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".validar_fecha_cancelacion()
+RETURNS TRIGGER AS $$
+DECLARE
+ fechas date[];
+ fecha date;
+BEGIN
+ IF(NEW."fecha_Cancelacion" IS NULL) THEN
+  RAISE EXCEPTION 'La fecha de cancelacion de un contrato no puede ser nula';
+ END IF;
+ IF(NEW."id_ContratoBase" IS NULL) THEN
+   SELECT array_agg("fecha_Inicio" ORDER BY "fecha_Inicio" DESC) INTO fechas
+ FROM "esquemasProyecto".contratos
+ WHERE id_subastadora = NEW.id_subastadora AND id_productor = NEW.id_productor AND ("id_Contrato" = NEW."id_Contrato" OR "id_ContratoBase" = NEW."id_Contrato") AND "fecha_Cancelacion" IS NULL;
+FOREACH fecha in ARRAY fechas LOOP
+  IF(NEW."fecha_Cancelacion" < fecha) THEN
+    RAISE EXCEPTION 'Fecha inválida, la fecha de cancelación de un contrato no puede ser anterior a su fecha de incio o a la fecha de incio de su utlima renovación.';
+   END IF;
+ END LOOP;
+ ELSE 
+   SELECT array_agg("fecha_Inicio" ORDER BY "fecha_Inicio" DESC) INTO fechas
+ FROM "esquemasProyecto".contratos
+ WHERE id_subastadora = NEW.id_subastadora AND id_productor = NEW.id_productor AND ("id_Contrato" = NEW."id_ContratoBase" OR "id_ContratoBase" = NEW."id_ContratoBase") AND "fecha_Cancelacion" IS NULL;
+  FOREACH fecha in ARRAY fechas LOOP
+   IF(NEW."fecha_Cancelacion" < fecha) THEN
+     RAISE EXCEPTION 'Fecha invalida, la fecha de cancelación de un contrato no puede ser anterior a su fecha de inicio o a la fecha de inicio de su ultima renovación.';
+   END IF;
+  END LOOP;
+ END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER validar_fecha_cancelacion_contrato
+BEFORE UPDATE ON "esquemasProyecto".contratos
+FOR EACH ROW
+EXECUTE PROCEDURE "esquemasProyecto"."validar_fecha_cancelacion"();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".actualizar_contrato_cancelado()
+RETURNS TRIGGER AS $$
+BEGIN
+IF(NEW."id_ContratoBase" IS NOT NULL) THEN
+ UPDATE "esquemasProyecto".contratos
+ SET "fecha_Cancelacion"=NEW."fecha_Cancelacion"
+ WHERE id_subastadora = NEW.id_subastadora AND 
+  id_productor = NEW.id_productor AND "id_Contrato" = NEW."id_ContratoBase" AND "fecha_Cancelacion" IS NULL; 
+
+ UPDATE "esquemasProyecto".contratos
+ SET "fecha_Cancelacion"=NEW."fecha_Cancelacion"
+ WHERE id_subastadora = NEW.id_subastadora AND 
+  id_productor = NEW.id_productor AND "id_ContratoBase" = NEW."id_ContratoBase" AND "fecha_Cancelacion" IS NULL;
+
+ ELSE 
+  UPDATE "esquemasProyecto".contratos
+  SET "fecha_Cancelacion"=NEW."fecha_Cancelacion"
+  WHERE id_subastadora = NEW.id_subastadora AND 
+   id_productor = NEW.id_productor AND "id_Contrato" = NEW."id_Contrato" AND "fecha_Cancelacion" IS NULL; 
+
+  UPDATE "esquemasProyecto".contratos
+  SET "fecha_Cancelacion"=NEW."fecha_Cancelacion"
+  WHERE id_subastadora = NEW.id_subastadora AND 
+   id_productor = NEW.id_productor AND "id_ContratoBase" = NEW."id_Contrato" AND "fecha_Cancelacion" IS NULL;
+END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER registrar_fecha_cancelacion_contrato
+AFTER UPDATE ON "esquemasProyecto".contratos
+FOR EACH ROW
+WHEN (NEW."fecha_Cancelacion" IS NOT NULL)
+EXECUTE PROCEDURE "esquemasProyecto"."actualizar_contrato_cancelado"();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_validez_lote()
+RETURNS TRIGGER AS $$
+DECLARE
+ fecha_factura date;
+ fecha_inicio date;
+ fecha_final date;
+BEGIN
+ SELECT "fecha_Inicio", "fecha_Cancelacion" INTO fecha_inicio, fecha_final FROM "esquemasProyecto".contratos 
+   WHERE "id_Contrato" = NEW.id_contrato_lote;
+ SELECT "fecha_Emision" INTO fecha_factura FROM "esquemasProyecto"."facturas_Subastas"
+  WHERE "numero_Factura" = NEW.numero_factura;
+  IF(fecha_final IS NULL) THEN
+   IF(fecha_factura < fecha_inicio) THEN
+     RAISE EXCEPTION 'Transacción inválida, se está intentando registrar un lote de un contrato inciado después de la fecha de emisión 
+        de la factura.';
+   END IF;
+  ELSE
+    IF NOT(fecha_factura BETWEEN fecha_inicio AND fecha_final) THEN
+      RAISE EXCEPTION 'Transacción inválida, se está intentando registrar un lote de un contrato en cuyo periodo de vigencia no se 
+       encuentra la fecha de emisión de la factura.';
+   END IF;
+  END IF;
+ RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER chequear_actualidad_contrato
+BEFORE INSERT ON "esquemasProyecto".lotes
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_validez_lote();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".registrar_membresia()
+RETURNS TRIGGER AS $$
+BEGIN
+ INSERT INTO "esquemasProyecto"."pagos_Multas" ("id_PagoMulta", fecha, monto, tipo, id_contrato, id_subastadora_contrato, id_productor_contrato)
+ VALUES (nextval('"esquemasProyecto".id_pago_multa'), NEW."fecha_Inicio", 500, 'MEMBRESIA', NEW."id_Contrato", NEW.id_subastadora, NEW.id_productor);
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER registrar_pago_membresia_contrato
+AFTER INSERT ON "esquemasProyecto".contratos
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".registrar_membresia();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_monto_pago_multa()
+RETURNS TRIGGER  AS $$
+DECLARE
+ total numeric;
+clasificacion_cont varchar(2);
+BEGIN 
+ IF(NEW.tipo = 'COMISION') THEN
+SELECT clasificacion INTO clasificacion_cont FROM "esquemasProyecto".contratos WHERE "id_Contrato" = NEW.id_contrato;
+ total:=
+"esquemasProyecto".calcular_comision(clasificacion_cont,NEW.id_contrato,NEW.id_subastadora_contrato,NEW.id_productor_contrato,date_trunc('month', NEW.fecha) - INTERVAL '1 month', date_trunc('month', NEW.fecha) - INTERVAL '1 day');
+NEW.monto := total;
+ END IF;
+IF(NEW.tipo = 'MULTA') THEN
+ total := "esquemasProyecto".calcular_ventas_productor_multa(NEW.id_contrato, NEW.id_subastadora_contrato, NEW.id_productor_contrato, date_trunc('month', NEW.fecha) - INTERVAL '1 month', date_trunc('month', NEW.fecha) - INTERVAL '1 day');
+NEW.monto := total;
+END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER corregir_monto_pago_multa
+BEFORE INSERT ON "esquemasProyecto"."pagos_Multas"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".calcular_monto_pago_multa();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_vigencia_precio_cat_flor() 
+   RETURNS TRIGGER AS $$ 
+   DECLARE 
+   fechas DATE[]; 
+   fecha DATE; 
+   BEGIN IF EXISTS(SELECT 1 FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias" WHERE "fecha_Final" IS NULL AND "codigo_Cat_Flor" = NEW."codigo_Cat_Flor" AND id_floristeria = NEW.id_floristeria) THEN 
+   RAISE EXCEPTION 'Este catálogo ya tiene un precio activo.'; 
+   END IF; 
+   IF EXISTS(SELECT 1 FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias" WHERE "fecha_Final" IS NOT NULL AND "codigo_Cat_Flor" = NEW."codigo_Cat_Flor" AND id_floristeria = NEW.id_floristeria) THEN 
+   SELECT array_agg("fecha_Final" ORDER BY "fecha_Final" DESC) INTO fechas FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias" WHERE "codigo_Cat_Flor" = NEW."codigo_Cat_Flor" AND id_floristeria = NEW.id_floristeria; 
+   FOREACH fecha in ARRAY fechas LOOP 
+   IF(NEW."fecha_Inicio" < fecha ) THEN 
+   RAISE EXCEPTION 'Fecha inválida, debe ser posterior a la fecha de cierre del último precio.'; 
+   END IF; 
+   END LOOP; 
+   END IF;
+   RETURN NEW; 
+   END; 
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER verificar_precio_actual_cat_floristerias
+BEFORE INSERT ON "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_vigencia_precio_cat_flor();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".crear_usuario_floristeria() RETURNS TRIGGER AS $$
+DECLARE
+    nombre_usuario VARCHAR;
+BEGIN
+    nombre_usuario := 'gerente_' || LOWER(NEW.nombre);
+
+    EXECUTE 'CREATE USER ' || nombre_usuario || ' WITH PASSWORD ''gerente_1234''';
+    EXECUTE 'GRANT gerente_floristeria TO ' || nombre_usuario;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_crear_usuario_floristeria
+AFTER INSERT ON "esquemasProyecto".floristerias
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".crear_usuario_floristeria();
+
+CREATE OR REPLACE FUNCTION crear_usuario_productor() RETURNS TRIGGER AS $$
+DECLARE
+    nombre_usuario VARCHAR;
+BEGIN
+    nombre_usuario := 'gerente_' || translate(lower(NEW.nombre), ' ', '_');
+
+    EXECUTE 'CREATE USER ' || nombre_usuario || ' WITH PASSWORD ''gerente_1234''';
+    EXECUTE 'GRANT gerente_productor TO ' || nombre_usuario;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_crear_usuario_productor
+AFTER INSERT ON "esquemasProyecto".productores
+FOR EACH ROW
+EXECUTE FUNCTION crear_usuario_productor();
+
+CREATE OR REPLACE FUNCTION crear_usuario_subastadora() RETURNS TRIGGER AS $$
+DECLARE
+    nombre_usuario VARCHAR;
+BEGIN
+    nombre_usuario := 'gerente_' || translate(lower(NEW.nombre), ' ', '_');
+
+    EXECUTE 'CREATE USER ' || nombre_usuario || ' WITH PASSWORD ''gerente_1234''';
+    EXECUTE 'GRANT gerente_subastadora TO ' || nombre_usuario;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_crear_usuario_subastadora
+AFTER INSERT ON "esquemasProyecto".subastadoras
+FOR EACH ROW
+EXECUTE FUNCTION crear_usuario_subastadora();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_datos_fac_subasta()
+RETURNS TRIGGER AS $$
+DECLARE
+ hora_actual TIME := CURRENT_TIME;
+ hora_inicio TIME := '08:00:00';
+ hora_final TIME := '15:00:00';
+ dia_factura numeric;
+ dia_registro numeric;
+BEGIN
+ dia_factura := EXTRACT(DOW FROM CURRENT_DATE);
+ dia_registro := EXTRACT(DOW FROM NEW."fecha_Emision");
+
+ IF(dia_registro=0 OR dia_registro = 6)THEN
+    RAISE EXCEPTION 'Transacción inválida, no se realizan subastas los fines de semana.';
+  END IF;
+ IF(dia_registro=dia_factura AND(dia_registro=0 OR dia_registro = 6)) THEN
+   RAISE EXCEPTION 'Transacción inválida, no se realizan subastas los fines de semana.';
+  END IF;
+ IF(dia_registro=dia_factura AND(dia_registro>=1 AND dia_registro <= 5)) THEN
+   IF((hora_actual < hora_inicio) OR(hora_actual BETWEEN hora_inicio AND hora_final)) THEN
+     RAISE EXCEPTION 'Transacción inválida, no se pueden emitir facturas antes de las 8:00 am ni entre las 8:00 am y las 3:00 pm.';
+	END IF;
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM "esquemasProyecto".afiliaciones
+      WHERE id_floristeria_afiliacion = NEW.id_floristeria_subasta 
+	    AND id_subastadora_afiliacion = NEW.id_subastadora_subasta) THEN
+          RAISE EXCEPTION 'Transacción inválida, la floristeria compradora no está asocidada a la subastadora.';
+		 END IF;
+ RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER comprobar_validez_fac_subasta
+BEFORE INSERT ON "esquemasProyecto"."facturas_Subastas"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_datos_fac_subasta();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".añadir_al_total_fac_subasta()
+RETURNS TRIGGER AS $$
+DECLARE
+ total_actual numeric;
+ tipo_envio varchar(1);
+BEGIN
+ SELECT total INTO total_actual FROM "esquemasProyecto"."facturas_Subastas" 
+  WHERE "numero_Factura" = NEW.numero_factura;
+ SELECT envio INTO tipo_envio FROM "esquemasProyecto"."facturas_Subastas" 
+  WHERE "numero_Factura" = NEW.numero_factura;
+IF(tipo_envio = 'S') THEN 
+ total_actual := total_actual/1.10;
+ total_actual:= total_actual + NEW."precio_Final";
+ total_actual := total_actual + (total_actual*0.10);
+ELSE 
+  total_actual:= total_actual + NEW."precio_Final";
+ END IF;
+ UPDATE "esquemasProyecto"."facturas_Subastas"
+	SET total= total_actual WHERE "numero_Factura" = NEW.numero_factura;
+ RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER sumar_total_fac_subasta
+AFTER INSERT ON "esquemasProyecto".lotes
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".añadir_al_total_fac_subasta();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".restar_al_total_fac_subasta()
+RETURNS TRIGGER AS $$
+DECLARE
+ total_actual numeric;
+ tipo_envio varchar(1);
+BEGIN
+ SELECT total INTO total_actual FROM "esquemasProyecto"."facturas_Subastas" 
+  WHERE "numero_Factura" = OLD.numero_factura;
+ SELECT envio INTO tipo_envio FROM "esquemasProyecto"."facturas_Subastas" 
+  WHERE "numero_Factura" = OLD.numero_factura;
+ IF(tipo_envio = 'S') THEN 
+ total_actual := total_actual/1.10;
+ total_actual:= total_actual - OLD."precio_Final";
+ total_actual := total_actual + (total_actual*0.10);
+ELSE 
+  total_actual:= total_actual - OLD."precio_Final";
+ END IF;
+ UPDATE "esquemasProyecto"."facturas_Subastas"
+	SET total= total_actual WHERE "numero_Factura" = OLD.numero_factura;
+ RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER restar_al_total_fac_subasta
+BEFORE DELETE ON "esquemasProyecto".lotes
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".restar_al_total_fac_subasta();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".añadir_al_total_fac_floristeria()
+RETURNS TRIGGER AS $$
+DECLARE
+ total_actual numeric;
+ precio_unidad numeric;
+ fecha_fac date;
+BEGIN
+ SELECT "total_Fac_Floristeria" INTO total_actual FROM "esquemasProyecto"."facturas_Floristerias"
+  WHERE "numero_Factura_Floristeria" = NEW.numero_factura;
+ SELECT "fecha_Emision_Fac_Floristeria" INTO fecha_fac FROM "esquemasProyecto"."facturas_Floristerias" 
+  WHERE "numero_Factura_Floristeria" = NEW.numero_factura;
+IF(NEW."id_Detalle_Bouquet" IS NULL) THEN 
+ SELECT "precio_Unitario" INTO precio_unidad FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+  WHERE (("fecha_Final" IS NOT NULL AND (fecha_fac BETWEEN "fecha_Inicio" AND "fecha_Final")) OR (
+        "fecha_Final" IS NULL AND fecha_fac>= "fecha_Inicio"))
+		AND "codigo_Cat_Flor" = NEW."codigo_Catalogo_flor";
+  total_actual:= total_actual + (precio_unidad * NEW.cantidad);
+ ELSE
+  SELECT "precio_Unitario" INTO precio_unidad FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+   WHERE (("fecha_Final" IS NOT NULL AND (fecha_fac BETWEEN "fecha_Inicio" AND "fecha_Final")) OR (
+        "fecha_Final" IS NULL AND fecha_fac>= "fecha_Inicio"))
+		AND "codigo_Cat_Flor" = NEW."codigo_Cat_Det_Bouquet";
+  total_actual:= total_actual + (precio_unidad* NEW.cantidad);
+ END IF;
+ UPDATE "esquemasProyecto"."facturas_Floristerias"
+	SET "total_Fac_Floristeria" = total_actual WHERE "numero_Factura_Floristeria" = NEW.numero_factura;
+ RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER sumar_total_fac_floristeria
+AFTER INSERT ON "esquemasProyecto"."detalles_Fac_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".añadir_al_total_fac_floristeria();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".restar_al_total_fac_floristeria()
+RETURNS TRIGGER AS $$
+DECLARE
+ total_actual numeric;
+ precio_unidad numeric;
+ fecha_fac date;
+BEGIN
+ SELECT "total_Fac_Floristeria" INTO total_actual FROM "esquemasProyecto"."facturas_Floristerias"
+  WHERE "numero_Factura_Floristeria" = OLD.numero_factura;
+ SELECT "fecha_Emision_Fac_Floristeria" INTO fecha_fac FROM "esquemasProyecto"."facturas_Floristerias" 
+  WHERE "numero_Factura_Floristeria" = OLD.numero_factura;
+IF(OLD."id_Detalle_Bouquet" IS NULL) THEN 
+ SELECT "precio_Unitario" INTO precio_unidad FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+  WHERE (("fecha_Final" IS NOT NULL AND (fecha_fac BETWEEN "fecha_Inicio" AND "fecha_Final")) OR (
+        "fecha_Final" IS NULL AND fecha_fac >= "fecha_Inicio"))
+		AND "codigo_Cat_Flor" = OLD."codigo_Catalogo_flor";
+  total_actual:= total_actual - (precio_unidad * OLD.cantidad);
+ ELSE
+  SELECT "precio_Unitario" INTO precio_unidad FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+   WHERE (("fecha_Final" IS NOT NULL AND (fecha_fac BETWEEN "fecha_Inicio" AND "fecha_Final")) OR (
+        "fecha_Final" IS NULL AND fecha_fac >= "fecha_Inicio"))
+		AND "codigo_Cat_Flor" = OLD."codigo_Cat_Det_Bouquet";
+  total_actual:= total_actual - (precio_unidad* OLD.cantidad);
+ END IF;
+ UPDATE "esquemasProyecto"."facturas_Floristerias"
+	SET "total_Fac_Floristeria" = total_actual WHERE "numero_Factura_Floristeria" = OLD.numero_factura;
+ RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER restar_al_total_fac_floristeria
+BEFORE DELETE ON "esquemasProyecto"."detalles_Fac_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".restar_al_total_fac_floristeria();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_cliente_fac_flor()
+RETURNS TRIGGER AS $$
+BEGIN
+ IF(NEW.doc_iden_fac_floristeria IS NOT NULL AND NEW.doc_iden_empresa_fac_floristeria IS NOT NULL) THEN
+   RAISE EXCEPTION 'Una factura solo puede pertenecer a un cliente.';
+  END IF;
+  IF(NEW.doc_iden_fac_floristeria IS NULL AND NEW.doc_iden_empresa_fac_floristeria IS NULL) THEN
+   RAISE EXCEPTION 'Una factura debe pertenecer a un cliente.';
+  END IF;
+ RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER verificar_cliente_floristerias
+BEFORE INSERT ON "esquemasProyecto"."facturas_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_cliente_fac_flor();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_promedio() 
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW."puntuacion_Precio" IS NOT NULL AND NEW."puntuacion_Calidad" IS NOT NULL THEN
+        NEW.promedio := ROUND((NEW."puntuacion_Precio" + NEW."puntuacion_Calidad") / 2, 2);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_calcular_promedio
+BEFORE INSERT OR UPDATE ON "esquemasProyecto"."detalles_Fac_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".calcular_promedio();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_cat_flor_o_det_bouquet()
+RETURNS TRIGGER AS $$
+DECLARE
+ fk_catalogo numeric := 0;
+ fk_bouquet numeric :=0;
+BEGIN
+ IF(NEW."codigo_Catalogo_flor" IS NOT NULL) THEN
+     fk_catalogo := fk_catalogo+1;
+ END IF;
+ IF(NEW."id_floristeria_catalogo_flor" IS NOT NULL) THEN
+     fk_catalogo := fk_catalogo+1;
+ END IF;
+ IF(NEW."id_Detalle_Bouquet" IS NOT NULL)THEN
+  fk_bouquet := fk_bouquet+1;
+ END IF;
+IF(NEW."codigo_Cat_Det_Bouquet" IS NOT NULL)THEN
+  fk_bouquet := fk_bouquet+1;
+ END IF;
+IF(NEW."id_floristeria_detalle_bouquet" IS NOT NULL)THEN
+  fk_bouquet := fk_bouquet+1;
+ END IF;
+RAISE NOTICE 'fk_catalago %, fk_bouquet %',fk_catalogo, fk_bouquet;
+ IF((fk_catalogo = 2 AND fk_bouquet = 0) OR (fK_catalogo = 0 AND fk_bouquet = 3)) THEN
+  RETURN NEW;
+ ELSE
+   RAISE EXCEPTION 'Datos invalidos, verifique que los datos del catalogo o el bouquet estén completos y que los datos correspondientes al                 no comprado sean nulos.';
+  END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER verificar_data_det_fac_flor
+BEFORE INSERT ON "esquemasProyecto"."detalles_Fac_Floristerias"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_cat_flor_o_det_bouquet();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".validar_telefono()
+RETURNS TRIGGER AS $$
+DECLARE
+contador numeric;
+BEGIN
+IF(NEW.doc_identidad IS NOT NULL) THEN
+   contador:= contador+1;
+ END IF;
+IF(NEW.doc_iden_empresa IS NOT NULL) THEN
+   contador:= contador+1;
+ END IF;
+IF(NEW.id_floristeria IS NOT NULL) THEN
+   contador:= contador+1;
+ END IF;
+IF(contador<>1) THEN
+   RAISE EXCEPTION 'Datos inválidos, un teléfono solo puede pertenecer a un cliente , a una empresa o a una floristería.';
+ END IF;
+RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER verificar_telefono
+BEFORE INSERT ON "esquemasProyecto".telefonos 
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".validar_telefono();
+
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_porcentaje()
+RETURNS TRIGGER AS $$
+DECLARE
+    es_extranjero BOOLEAN;
+	v_total_porcentaje NUMERIC;
+
+BEGIN
+    -- Verificar si el productor es extranjero
+    SELECT (id_pais <> 1) INTO es_extranjero
+    FROM "esquemasProyecto".productores
+    WHERE "id_Productor" = NEW."id_productor";
+
+	-- Verificar si el porcentaje de producción es menor o igual a 0
+    IF NEW."porcentaje_Produccion" <= 0 THEN
+        RAISE EXCEPTION 'El porcentaje de producción no puede ser menor o igual a cero.';
+    END IF;
+    v_total_porcentaje := "esquemasProyecto".calcular_porcentaje_total(NEW."id_productor");
+    -- Verificar la clasificación y el porcentaje de producción
+    IF NEW.clasificacion = 'CA' AND NEW."porcentaje_Produccion" <= 50 THEN
+        RAISE EXCEPTION 'El porcentaje de producción para clasificación CA debe ser mayor al 50%%.';
+    ELSIF NEW.clasificacion = 'CB' AND (NEW."porcentaje_Produccion" < 20 OR NEW."porcentaje_Produccion" > 49) THEN
+        RAISE EXCEPTION 'El porcentaje de producción para clasificación CB debe estar entre 20%% y 49%%.';
+    ELSIF NEW.clasificacion = 'CC' AND NEW."porcentaje_Produccion" >= 20 THEN
+        RAISE EXCEPTION 'El porcentaje de producción para clasificación CC debe ser menor al 20%%.';
+     ELSIF NEW.clasificacion = 'CG' THEN
+	 	 
+        -- Verificar si la suma del porcentaje total y el nuevo porcentaje supera 100
+        IF (v_total_porcentaje + NEW."porcentaje_Produccion") > 100 THEN
+            RAISE EXCEPTION 'La suma del porcentaje de producción con otros contratos  existente suma un total de: (%s) y el nuevo porcentaje (%s) supera el 100%%.', v_total_porcentaje, NEW."porcentaje_Produccion";
+       END IF;
+    ELSIF NEW.clasificacion = 'KA' THEN
+        IF es_extranjero AND NEW."porcentaje_Produccion" != 100 THEN
+            RAISE EXCEPTION 'El porcentaje de producción para clasificación KA debe ser exactamente 100%% para productores extranjeros.';
+        ELSIF NOT es_extranjero THEN
+            RAISE EXCEPTION 'Los prodcutores neerlandeses no puede tener clasificación KA.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE TRIGGER trigger_verificar_porcentaje
+BEFORE INSERT OR UPDATE ON "esquemasProyecto".contratos
+FOR EACH ROW EXECUTE FUNCTION "esquemasProyecto".verificar_porcentaje();
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".verificar_fecha_comision()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Verificar si el tipo es 'COMISION' y si la fecha es después del 5 del mes
+    IF NEW.tipo = 'COMISION' AND EXTRACT(DAY FROM NEW.fecha) > 5 THEN
+        RAISE EXCEPTION 'No se puede ingresar una comisión después de los primeros 5 días del mes.';
+    END IF;
+
+    RETURN NEW; -- Permitir la inserción si no se cumple la condición
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER verificar_Comision_fecha_cinco_dias
+BEFORE INSERT ON "esquemasProyecto"."pagos_Multas"
+FOR EACH ROW
+EXECUTE FUNCTION "esquemasProyecto".verificar_fecha_comision();
+
+CREATE OR REPLACE FUNCTION validar_cierre_precio() 
+RETURNS TRIGGER AS $$ 
+BEGIN 
+IF NEW."fecha_Final" IS NOT NULL THEN -- Verificar si han pasado 7 días desde la fecha de inicio 
+IF (SELECT "fecha_Inicio" FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias" WHERE "codigo_Cat_Flor" = NEW."codigo_Cat_Flor" AND id_floristeria = NEW.id_floristeria AND "fecha_Final" IS NULL) + INTERVAL '7 days' > NEW."fecha_Final" THEN 
+RAISE EXCEPTION 'No se puede cerrar el precio activo, deben pasar al menos 7 días desde su creación.'; 
+END IF; 
+END IF; 
+RETURN NEW; 
+END; 
+$$ LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE TRIGGER trg_validar_cierre_precio
+BEFORE UPDATE ON "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+FOR EACH ROW
+WHEN (OLD."fecha_Final" IS NULL AND NEW."fecha_Final" IS NOT NULL)
+EXECUTE FUNCTION validar_cierre_precio();

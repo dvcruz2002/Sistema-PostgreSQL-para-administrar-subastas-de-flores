@@ -1,0 +1,113 @@
+CREATE USER gerente_dummen_orange WITH PASSWORD 'gerente1234';
+CREATE USER gerente_multiflora WITH PASSWORD 'gerente1234';
+CREATE USER gerente_selecta_group WITH PASSWORD 'gerente1234';
+CREATE USER subastadora_contador WITH PASSWORD 'contador1234';
+CREATE USER admin_cont_nbv WITH PASSWORD '123456';
+
+GRANT gerente_productor TO gerente_dummen_orange;
+GRANT gerente_productor TO gerente_multiflora;
+GRANT gerente_productor TO gerente_selecta_group;
+GRANT contador_productor TO subastadora_contador;
+GRANT administrador_de_contratos_subastadora TO admin_cont_nbv;
+
+ALTER TABLE "esquemasProyecto"."flores_Corte" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto".colores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto".productores ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."catalogos_Productores" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto".contratos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."pagos_Multas" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."detalle_Contratos" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."usuarios_Productores" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."usuarios_Subastadoras" ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY acceso_flores_corte_gerentes_productores
+ON "esquemasProyecto"."flores_Corte"
+FOR ALL
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'gerente_productor', 'member')
+    )
+)
+WITH CHECK (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'gerente_productor', 'member')
+    )
+);
+
+CREATE POLICY acceso_colores_gerentes_productores
+ON "esquemasProyecto".colores
+FOR ALL
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'gerente_productor', 'member')
+    )
+)
+WITH CHECK (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'gerente_productor', 'member')
+    )
+);
+
+CREATE POLICY acceso_productores
+ON "esquemasProyecto".productores
+FOR ALL
+USING (
+   ("id_Productor" = (SELECT id_productor FROM "esquemasProyecto"."usuarios_Productores" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_catalogos_productores
+ON "esquemasProyecto"."catalogos_Productores"
+FOR ALL
+USING (
+   (id_productor = (SELECT id_productor FROM "esquemasProyecto"."usuarios_Productores" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_usuarios_productores
+ON "esquemasProyecto"."usuarios_Productores"
+FOR ALL 
+USING (
+   (nombre_usuario = current_user)
+);
+
+CREATE OR REPLACE VIEW "esquemasProyecto".acceso_contratos_gerentes_productores AS 
+SELECT 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora) AS "Subastadora",
+    "fecha_Inicio" AS "Fecha de Firma", 
+    CASE 
+        WHEN "fecha_Cancelacion" IS NULL THEN 'Vigente' 
+        ELSE TO_CHAR("fecha_Cancelacion", 'YYYY-MM-DD')
+    END AS "Fecha de Cancelacion",
+    "porcentaje_Produccion" AS "Porcentaje Ofrecido", 
+    clasificacion AS "Clasificación" 
+FROM "esquemasProyecto".contratos
+WHERE "id_ContratoBase" IS NULL 
+  AND id_productor = (SELECT id_productor FROM "esquemasProyecto"."usuarios_Productores" WHERE nombre_usuario = current_user)
+ORDER BY "Fecha de Firma" ASC;
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_gerente_prod_pagos_multas AS
+SELECT 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_contrato) AS "Subastadora", 
+    fecha AS "Fecha de Pago", 
+    monto AS "Monto Pagado", 
+    tipo AS "Concepto"
+FROM "esquemasProyecto"."pagos_Multas"
+WHERE id_productor_contrato = (SELECT id_productor FROM "esquemasProyecto"."usuarios_Productores" WHERE nombre_usuario = current_user)
+ORDER BY fecha ASC;
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_detalle_contratos_productores AS
+SELECT 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_det_contrato) AS "Subastadora", 
+    id_contrato_det_contrato AS "ID del Contrato",
+    vbn AS "VBN", 
+    cantidad AS "Cantidad"
+FROM "esquemasProyecto"."detalle_Contratos"
+WHERE id_productor_det_contrato = (SELECT id_productor FROM "esquemasProyecto"."usuarios_Productores" WHERE nombre_usuario = current_user)
+ORDER BY id_subastadora_det_contrato ASC;

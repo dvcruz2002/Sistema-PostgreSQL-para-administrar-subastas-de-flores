@@ -1,0 +1,656 @@
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_pais(
+    p_nombre TEXT,
+    p_continente TEXT
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO "esquemasProyecto".paises ("id_Pais", nombre, continente)
+    VALUES (nextval('"esquemasProyecto".id_pais'), p_nombre, p_continente);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_subastadoras(
+    s_nombre TEXT,
+    s_id_Pais numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".subastadoras ("id_Subastadora", nombre, id_pais)
+    VALUES (nextval('"esquemasProyecto".id_Subastadora'),s_nombre, s_id_Pais);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_flores_Corte(
+    fc_nombre_Comun TEXT,
+    fc_genero_Especie TEXT,
+	fc_etimologia TEXT,
+    fc_colores TEXT,
+	fc_temperatura TEXT
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."flores_Corte" ("id_FlorCorte", "nombre_Comun", "genero_Especie", etimologia, colores, temperatura)
+    VALUES (nextval('"esquemasProyecto".id_flor_corte'),fc_nombre_Comun, fc_genero_Especie,fc_etimologia,fc_colores,fc_temperatura);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_colores(
+    c_nombre TEXT,
+    c_codigo_Color TEXT,
+	c_descripcion TEXT
+    
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".colores ("id_Color", nombre,"codigo_Color", descripcion)
+    VALUES (nextval('"esquemasProyecto".id_Color'),c_nombre, c_codigo_Color,c_descripcion);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_productores(
+    pro_nombre TEXT,
+    pro_pagina_Web TEXT,
+	pro_id_pais numeric
+    
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".productores ("id_Productor", nombre,"pagina_Web", id_pais)
+    VALUES (nextval('"esquemasProyecto".id_Productor'),pro_nombre, pro_pagina_Web,pro_id_pais);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_catalogos_Productores(
+    cp_VBN numeric,
+    cp_nombre_Flor TEXT,
+	cp_id_florcorte numeric,
+	cp_id_productor numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."catalogos_Productores" ("VBN", "nombre_Flor", id_florcorte, id_productor)
+    VALUES (cp_VBN, cp_nombre_Flor,cp_id_florcorte,cp_id_productor);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_contrato(
+     p_fecha_Inicio date,
+	 p_fecha_Cancelacion date,
+	 p_clasificacion text,
+	 p_porcentaje_produccion numeric,
+	 p_id_subastadora numeric,
+	 p_id_productor numeric,
+	 p_id_subastadora_base numeric,
+	 p_id_productor_base numeric,
+	 p_id_contrato_base numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".contratos ("id_Contrato", "fecha_Inicio","fecha_Cancelacion", clasificacion, "porcentaje_Produccion", id_subastadora, id_productor, "id_Subastadora_Base", "id_Productor_Base", "id_ContratoBase") 
+    VALUES (nextval('"esquemasProyecto".id_Contrato'), p_fecha_Inicio,p_fecha_Cancelacion, p_clasificacion, p_porcentaje_produccion, p_id_subastadora, p_id_productor, p_id_subastadora_base, p_id_productor_base, p_id_contrato_base);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".renovar_contrato(p_id_contrato numeric)
+LANGUAGE plpgsql AS $$
+DECLARE
+    id_produc numeric;
+    id_subastador numeric;
+    id_cont_base numeric;
+    porcentaje_prod numeric;
+    clas varchar(2);
+    fecha date;
+BEGIN
+    SELECT id_productor, id_subastadora, "porcentaje_Produccion", clasificacion, "id_ContratoBase" 
+    INTO id_produc, id_subastador, porcentaje_prod, clas, id_cont_base 
+    FROM "esquemasProyecto".contratos 
+    WHERE "id_Contrato" = p_id_contrato;
+
+    IF (id_cont_base IS NOT NULL) THEN
+        SELECT "fecha_Inicio" INTO fecha 
+        FROM "esquemasProyecto".contratos 
+        WHERE "id_ContratoBase" = id_cont_base 
+        ORDER BY "fecha_Inicio" DESC
+        LIMIT 1;
+        
+        fecha := fecha + INTERVAL '1 year';
+        
+        INSERT INTO "esquemasProyecto".contratos 
+        ("id_Contrato", "fecha_Inicio", "fecha_Cancelacion", clasificacion, "porcentaje_Produccion", id_subastadora, id_productor, "id_Subastadora_Base", "id_Productor_Base", "id_ContratoBase")
+        VALUES
+        (nextval('"esquemasProyecto".id_contrato'), fecha, NULL, clas, porcentaje_prod, id_subastador, id_produc, id_subastador, id_produc, id_cont_base);
+        
+    ELSE
+        IF EXISTS (SELECT 1 FROM "esquemasProyecto".contratos WHERE "id_ContratoBase" = p_id_contrato) THEN
+            SELECT "fecha_Inicio" INTO fecha 
+            FROM "esquemasProyecto".contratos 
+            WHERE "id_ContratoBase" = p_id_contrato 
+            ORDER BY "fecha_Inicio" DESC 
+            LIMIT 1;
+            
+            fecha := fecha + INTERVAL '1 year';
+            
+            INSERT INTO "esquemasProyecto".contratos 
+            ("id_Contrato", "fecha_Inicio", "fecha_Cancelacion", clasificacion, "porcentaje_Produccion", id_subastadora, id_productor, "id_Subastadora_Base", "id_Productor_Base", "id_ContratoBase")
+            VALUES
+            (nextval('"esquemasProyecto".id_contrato'), fecha, NULL, clas, porcentaje_prod, id_subastador, id_produc, id_subastador, id_produc, p_id_contrato);
+        ELSE
+            SELECT "fecha_Inicio" INTO fecha 
+            FROM "esquemasProyecto".contratos 
+            WHERE "id_Contrato" = p_id_contrato;
+            
+            fecha := fecha + INTERVAL '1 year';
+            
+            INSERT INTO "esquemasProyecto".contratos 
+            ("id_Contrato", "fecha_Inicio", "fecha_Cancelacion", clasificacion, "porcentaje_Produccion", id_subastadora, id_productor, "id_Subastadora_Base", "id_Productor_Base", "id_ContratoBase")
+            VALUES
+            (nextval('"esquemasProyecto".id_contrato'), fecha, NULL, clas, porcentaje_prod, id_subastador, id_produc, id_subastador, id_produc, p_id_contrato);
+        END IF;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".cancelar_contrato(p_id_contrato numeric, fecha date)
+LANGUAGE plpgsql AS $$
+DECLARE
+ fecha_cancelado date;
+BEGIN
+ SELECT "fecha_Cancelacion" INTO fecha_cancelado FROM "esquemasProyecto".contratos WHERE "id_Contrato" = p_id_contrato;
+ IF(fecha_cancelado IS NOT NULL) THEN
+   RAISE NOTICE 'Este contrato ya fue cancelado';
+   RETURN;
+  END IF;
+ UPDATE "esquemasProyecto".contratos SET "fecha_Cancelacion" = fecha
+ WHERE "id_Contrato" = p_id_contrato;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_pagos_Multas(
+     p_fecha date,
+	 p_monto numeric,
+	 p_tipo text,
+	 p_id_contrato numeric,
+	 p_id_subastadora_contrato numeric,
+	 p_id_productor_contrato numeric 
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."pagos_Multas" ("id_PagoMulta", fecha, monto, tipo, id_contrato, id_subastadora_contrato, id_productor_contrato) 
+    VALUES (nextval('"esquemasProyecto".id_pago_multa'), p_fecha, p_monto, p_tipo, p_id_contrato, p_id_subastadora_contrato, p_id_productor_contrato);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".verificar_pagos_pendientes(
+    v_id_subastadora_contrato numeric,
+    v_id_productor_contrato numeric
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_fecha_actual DATE := CURRENT_DATE;
+    v_mes_anterior DATE := date_trunc('month', v_fecha_actual) - interval '1 month';
+    v_pago_mes_anterior BOOLEAN;
+    p_id_contrato NUMERIC;
+    v_pago_este_mes BOOLEAN;
+    v_pago_este_mes2 BOOLEAN;
+    v_mes_actual DATE := date_trunc('month', v_fecha_actual);
+    v_monto_lotes NUMERIC;
+    v_existe_multa BOOLEAN;
+    v_monto_multa NUMERIC; 
+    v_cantidad_multa_ciclo BOOLEAN;
+    v_cantidad_multa_ciclo_contador INTEGER := 0;
+
+BEGIN
+    RAISE NOTICE 'Subastadora: %, Productor: %', v_id_subastadora_contrato, v_id_productor_contrato;
+
+    -- Obtener los datos del contrato específico
+    SELECT "id_Contrato"
+    INTO p_id_contrato
+    FROM "esquemasProyecto".contratos
+    WHERE id_subastadora  = v_id_subastadora_contrato
+      AND id_productor = v_id_productor_contrato
+	  AND "fecha_Cancelacion" IS NULL AND "fecha_Inicio" < v_fecha_actual 
+     ORDER BY "fecha_Inicio" DESC 
+     LIMIT 1;
+
+	  IF p_id_contrato IS NULL THEN
+        RAISE EXCEPTION	 'No se encontró un contrato para la subastadora % y el productor %.', v_id_subastadora_contrato, v_id_productor_contrato; 
+    END IF;
+
+    -- Verificar si este mes se pagó la comisión del mes pasado 
+	SELECT EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."pagos_Multas"
+        WHERE id_Contrato = p_id_contrato
+          AND id_subastadora_contrato = v_id_subastadora_contrato
+          AND id_productor_contrato = v_id_productor_contrato
+          AND fecha >= v_mes_actual
+          AND fecha <= v_fecha_actual
+          AND tipo = 'COMISION'
+    ) INTO v_pago_este_mes;
+
+	
+	
+    IF v_pago_este_mes THEN    
+        -- Verificar si existe una multa en este mes
+        SELECT EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."pagos_Multas"
+            WHERE id_contrato = p_id_contrato
+              AND id_subastadora_contrato = v_id_subastadora_contrato
+              AND id_productor_contrato = v_id_productor_contrato
+              AND fecha >= v_mes_actual
+              AND fecha < v_fecha_actual
+              AND tipo = 'MULTA'
+        ) INTO v_existe_multa;
+
+        IF NOT v_existe_multa THEN
+        	
+			SELECT EXISTS (
+       			 SELECT 1
+       			 FROM "esquemasProyecto"."pagos_Multas"
+       			 WHERE id_Contrato = p_id_contrato
+         		 AND id_subastadora_contrato = v_id_subastadora_contrato
+          		AND id_productor_contrato = v_id_productor_contrato
+          		AND fecha >= v_mes_anterior
+          		AND fecha < v_mes_actual
+          		AND (tipo = 'COMISION' OR tipo = 'MEMBRESIA')
+    			) INTO v_cantidad_multa_ciclo;
+
+				
+            IF NOT v_cantidad_multa_ciclo THEN
+                v_monto_lotes := calcular_monto_lotes_multa(
+                    p_id_contrato,
+                    v_id_subastadora_contrato,
+                    v_id_productor_contrato,
+                    v_mes_anterior,
+                    v_mes_actual
+                );
+                RAISE NOTICE 'Al contrato de la subastadora:(%) y productor:(%), este mes se debe multar por un total de (%), Por no pagar la comision correspondiente a hace 2 meses (No haber pagado comision el mes pasado). Y la comision de este mes esta pagada.', v_id_subastadora_contrato, v_id_productor_contrato, v_monto_lotes;
+            ELSE
+                RAISE NOTICE 'No existe multa que cobrar al contrato de la subastadora:(%) y productor:(%) este mes ya que el mes pasado se pagó comision/Membresia y a su vez este mes se pagó comision.', v_id_subastadora_contrato, v_id_productor_contrato; 
+            END IF;    
+			
+        ELSE
+			SELECT monto INTO v_monto_multa
+            FROM "esquemasProyecto"."pagos_Multas"
+            WHERE id_contrato = p_id_contrato
+              AND id_subastadora_contrato = v_id_subastadora_contrato
+              AND id_productor_contrato = v_id_productor_contrato
+              AND fecha >= v_mes_actual
+              AND fecha < v_fecha_actual
+              AND tipo = 'MULTA';
+            RAISE NOTICE 'Este mes al contrato de la subastadora:(%) y productor:(%) se pagó comision y se pagó una multa arrastrada del mes pasado la multa se cobró en un total de: (%).', v_id_subastadora_contrato, v_id_productor_contrato, v_monto_multa; 
+        END IF; 
+
+
+		
+    ELSE -- Si no se pagó la comisión este mes
+        SELECT EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."pagos_Multas"
+            WHERE id_Contrato = p_id_contrato
+              AND id_subastadora_contrato = v_id_subastadora_contrato
+              AND id_productor_contrato = v_id_productor_contrato
+              AND fecha >= v_mes_anterior
+              AND fecha < v_mes_actual
+              AND (tipo = 'COMISION' OR tipo = 'MEMBRESIA')
+			  
+        ) INTO v_pago_mes_anterior;
+
+        IF v_pago_mes_anterior THEN
+            RAISE NOTICE 'Al contrato de la subastadora:(%) y productor:(%)  este mes no se ha pagado la comision, por lo tanto el mes siguiente se deberá pagar una multa.', v_id_subastadora_contrato, v_id_productor_contrato;
+        ELSE
+            SELECT EXISTS (
+                SELECT 1
+                FROM "esquemasProyecto"."pagos_Multas"
+                WHERE id_contrato = p_id_contrato
+                  AND id_subastadora_contrato = v_id_subastadora_contrato
+                  AND id_productor_contrato = v_id_productor_contrato
+                  AND fecha >= v_mes_actual
+                  AND fecha < v_fecha_actual
+                  AND tipo = 'MULTA'
+            ) INTO v_existe_multa;
+
+            IF v_existe_multa THEN
+				SELECT monto INTO v_monto_multa
+            FROM "esquemasProyecto"."pagos_Multas"
+            WHERE id_contrato = p_id_contrato
+              AND id_subastadora_contrato = v_id_subastadora_contrato
+              AND id_productor_contrato = v_id_productor_contrato
+              AND fecha >= v_mes_actual
+              AND fecha < v_fecha_actual
+              AND tipo = 'MULTA';
+			  
+                RAISE NOTICE 'al contrato de la subastadora:(%) y productor:(%) este mes no se ha pagado la comision por lo tanto el mes siguiente se deberá pagar una multa y este mes se ha pagado una multa del mes pasado por un total de: %.', v_id_subastadora_contrato, v_id_productor_contrato, v_monto_multa;
+            ELSE
+                v_monto_lotes := "esquemasProyecto".calcular_ventas_productor_multa(
+                    p_id_contrato,
+                    v_id_subastadora_contrato,
+                    v_id_productor_contrato,
+                    v_mes_anterior,
+                    v_mes_actual
+                );
+
+                RAISE NOTICE 'Al contrato de la subastadora:(%) y productor:(%) este mes se debe multar por un total de (%), Por no pagar la comision correspondiente a hace 2 meses (No haber pagado comision el mes pasado).', v_id_subastadora_contrato, v_id_productor_contrato, v_monto_lotes;
+                v_cantidad_multa_ciclo_contador := v_cantidad_multa_ciclo_contador + 2;  
+
+                -- Si no existe, se crea un ciclo para ver cuántas semanas hay de Comisiones sin pagar seguidas
+                v_mes_actual := v_mes_anterior;
+                v_mes_anterior := v_mes_anterior - INTERVAL '1 month';
+
+                IF NOT v_existe_multa THEN 
+                    LOOP
+                        
+						SELECT EXISTS (
+       			 		SELECT 1
+       			 			FROM "esquemasProyecto"."pagos_Multas"
+       			 			WHERE id_Contrato = p_id_contrato
+         		 			AND id_subastadora_contrato = v_id_subastadora_contrato
+          					AND id_productor_contrato = v_id_productor_contrato
+          					AND fecha >= v_mes_anterior
+          					AND fecha < v_mes_actual
+          					AND (tipo = 'COMISION' OR tipo = 'MEMBRESIA')
+    					) INTO v_cantidad_multa_ciclo;
+						
+						IF v_cantidad_multa_ciclo THEN
+							
+                            EXIT;  
+                        END IF;
+
+                        IF NOT v_cantidad_multa_ciclo THEN -- Condición para salir del bucle
+                            v_cantidad_multa_ciclo_contador := v_cantidad_multa_ciclo_contador + 1;
+                            v_mes_actual := v_mes_anterior;
+                            v_mes_anterior := v_mes_anterior - INTERVAL '1 month';      
+                        END IF;        
+                    END LOOP;
+
+                    RAISE NOTICE 'Se puede cancelar el contrato de la subastadora:(%) y productor:(%) debido a la falta de pago de (%) Meses consecutivos sin pagar comision.', v_id_subastadora_contrato, v_id_productor_contrato, v_cantidad_multa_ciclo_contador;
+                END IF;
+            END IF; -- no existe multa este mes
+        END IF;   -- si no existe comision el mes pasado
+    END IF;   -- fin del if cuando no existe un pago de comision este mes
+
+END;
+$$; 
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_detalle_Contratos(
+	 p_id_contrato_det_contrato numeric,
+	 p_id_Productor_Cat numeric,
+	 p_vbn numeric,
+	 p_cantidad numeric  
+)
+LANGUAGE plpgsql AS $$
+DECLARE
+p_id_subastadora_det_contrato numeric;
+p_id_productor_det_contrato numeric;
+BEGIN
+ SELECT id_subastadora, id_productor INTO p_id_subastadora_det_contrato, p_id_productor_det_contrato FROM "esquemasProyecto".contratos WHERE "id_Contrato" = p_id_contrato_det_contrato;
+
+    INSERT INTO "esquemasProyecto"."detalle_Contratos" (id_subastadora_det_contrato, id_productor_det_contrato, id_contrato_det_contrato, "id_Productor_Cat", vbn, cantidad) 
+    VALUES (p_id_subastadora_det_contrato, p_id_productor_det_contrato, p_id_contrato_det_contrato, p_id_Productor_Cat, p_vbn, p_cantidad);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_floristerias(
+	 p_nombre TEXT,
+	 p_email TEXT,
+	 p_id_pais_floristeria numeric  
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".floristerias ("id_Floristeria", nombre, email, id_pais_floristeria) 
+    VALUES (nextval('"esquemasProyecto".id_floristeria'),p_nombre, p_email, p_id_pais_floristeria);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".calcular_ganancias_netas(
+  id_florist  numeric, mes integer, anio integer)
+  LANGUAGE plpgsql AS $$
+  DECLARE
+   id_user numeric;
+   ganancias numeric;
+   gastos numeric;
+   neto numeric;
+   anio_actual integer;
+   mes_actual integer;
+   fecha_comienzo date;
+   fecha_limite date;
+  BEGIN
+   SELECT EXTRACT(YEAR FROM CURRENT_DATE) INTO anio_actual;
+   SELECT EXTRACT(MONTH FROM CURRENT_DATE) INTO mes_actual;
+
+   IF(anio_actual < anio) THEN
+    RAISE EXCEPTION 'Transacción inválida, el año solicitado es superior al año actual.';
+    END IF;
+
+    IF(anio_actual = anio AND mes_actual < mes) THEN
+     RAISE EXCEPTION 'Transacción inválida, está solicitando datos de un mes que todavía no ha pasado.';
+    END IF;
+
+   fecha_comienzo := DATE_TRUNC('month', (anio || '-' || mes || '-01')::date);
+   fecha_limite := (fecha_comienzo + INTERVAL '1 month - 1 day')::date;
+
+    SELECT id_floristeria INTO id_user FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user;
+
+    IF(id_florist != id_user) THEN
+      RAISE NOTICE 'Operación denegada, está intetando ver información de otra floristeria';
+	  RETURN;
+    END IF;
+
+   ganancias := "esquemasProyecto".calcular_ganancias_floristeria(id_florist, fecha_comienzo, fecha_limite);
+   gastos := "esquemasProyecto".calcular_gastos_floristeria(id_florist, fecha_comienzo, fecha_limite);
+   neto := ganancias - gastos;
+
+   IF(neto > 0) THEN
+    RAISE NOTICE 'La ganancia neta en el mes % de % es de % euros, producida por unas ventas de % euros y unos gastos de % euros', mes, anio, neto, ganancias, gastos;
+   ELSIF(neto < 0) THEN
+    RAISE NOTICE 'La pérdida neta en el mes % de % es de % euros, producida por unas ventas de % euros y unos gastos de % euros', mes, anio, -1*neto, ganancias, gastos;
+   ELSE 
+    RAISE NOTICE 'Las ventas y los gastos del mes % del año % son iguales, por lo que no hay ganancia ni pérdida neta, el valor de los mismos es de % euros', mes, anio, ganancias;
+   END IF;
+  END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_contactos_Subastas(	
+	 p_doc_Identidad numeric,
+	 p_primer_Nombre TEXT,
+	 p_primer_Apellido TEXT,
+	 p_segundo_Apellido TEXT,
+	 p_id_floristeria numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."contactos_Subastas" ("id_Contacto", "doc_Identidad", "primer_Nombre", "primer_Apellido", "segundo_Apellido", id_floristeria) 
+    VALUES (nextval('"esquemasProyecto".id_contacto'),p_doc_Identidad, p_primer_Nombre,p_primer_Apellido, p_segundo_Apellido,p_id_floristeria);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_afiliaciones(
+	 p_id_floristeria_afiliacion numeric,
+	 p_id_subastadora_afiliacion numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".afiliaciones (id_floristeria_afiliacion, id_subastadora_afiliacion) 
+    VALUES (p_id_floristeria_afiliacion, p_id_subastadora_afiliacion);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_facturas_Subastas(
+	 p_numero_Factura numeric,
+	 p_fecha_Emision date,
+	 p_envio TEXT,
+	 p_total numeric,
+	 p_id_subastadora_subasta numeric,
+	 p_id_floristeria_subasta numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."facturas_Subastas" ("numero_Factura", "fecha_Emision", envio, total, id_subastadora_subasta, id_floristeria_subasta) 
+    VALUES (p_numero_Factura, p_fecha_Emision, p_envio, p_total, p_id_subastadora_subasta, p_id_floristeria_subasta);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_lotes(
+     p_numero_factura numeric,
+	 p_id_contrato_lote numeric,
+	 p_id_productor_lote numeric,
+	 p_id_subastadora_lote numeric,
+	 p_id_productor_catologo_lote numeric,
+	 p_vbn_lote numeric, 
+	 p_cantidad numeric,
+	 p_precio_Inicial numeric,
+	 p_precio_Final numeric,
+     p_BI numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".lotes ("id_Lote", "BI", cantidad, "precio_Inicial", "precio_Final", numero_factura, id_contrato_lote, id_productor_lote, id_subastadora_lote, id_productor_catologo_lote, vbn_lote) 
+    VALUES (nextval('"esquemasProyecto".id_lote'),p_BI, p_cantidad, p_precio_Inicial, p_precio_Final, p_numero_factura, p_id_contrato_lote,p_id_productor_lote,p_id_subastadora_lote,p_id_productor_catologo_lote,p_vbn_lote);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_catalogos_Floristerias(
+	 p_nombre_Propio TEXT,
+	 p_descripcion TEXT,
+	 p_id_floristeria_catalogo numeric,
+	 p_id_color numeric,
+	 p_id_flor_corte_catalogo_floristerias numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."catalogos_Floristerias" (codigo,"nombre_Propio", descripcion, id_floristeria_catalogo, id_color, id_flor_corte_catalogo_floristerias) 
+    VALUES (nextval('"esquemasProyecto".codigo_cat_flor'),p_nombre_Propio, p_descripcion, p_id_floristeria_catalogo, p_id_color, p_id_flor_corte_catalogo_floristerias);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_historicos_Precios_Cat_Floristerias(	
+	 p_fecha_Inicio date,
+	 p_precio_Unitario numeric,
+	 p_fecha_Final date,
+	 p_tamaño_Tallo numeric,
+	 p_codigo_Cat_Flor numeric,
+	 p_id_floristeria numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."historicos_Precios_Cat_Floristerias" ("fecha_Inicio", "precio_Unitario", "fecha_Final", "tamaño_Tallo", "codigo_Cat_Flor", id_floristeria) 
+    VALUES (p_fecha_Inicio, p_precio_Unitario, p_fecha_Final, p_tamaño_Tallo, p_codigo_Cat_Flor,p_id_floristeria);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_clientes_Naturales(
+	 p_doc_Identidad numeric,
+	 p_primer_Nombre TEXT,
+	 p_primer_Apellido TEXT,
+	 p_segundo_Apellido TEXT,
+	 p_segundo_Nombre TEXT
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto"."clientes_Naturales" ("doc_Identidad", "primer_Nombre", "primer_Apellido", "segundo_Apellido", "segundo_Nombre") 
+    VALUES (p_doc_Identidad, p_primer_Nombre, p_primer_Apellido, p_segundo_Apellido, p_segundo_Nombre);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_detalles_Bouquets(
+    p_cantidad_Bouquet numeric,
+    p_tallo_Tamaño numeric,
+    p_descripcion TEXT,
+    p_id_floristeria_bouquet numeric,
+    p_codigo_Cat_Flor_Bouquet numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO "esquemasProyecto"."detalles_Bouquets" ("id_Bouquet", "cantidad_Bouquet", "tallo_Tamaño", descripcion, id_floristeria_bouquet, "codigo_Cat_Flor_Bouquet") 
+    VALUES (
+        nextval('"esquemasProyecto".id_bouquet'), 
+        p_cantidad_Bouquet, 
+        p_tallo_Tamaño, 
+        p_descripcion, 
+        p_id_floristeria_bouquet, 
+        p_codigo_Cat_Flor_Bouquet
+    );
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_telefonos(
+	 p_cod_Int numeric,
+	 p_numero numeric,
+	 p_doc_identidad numeric,
+	 p_doc_iden_empresa numeric,
+	 p_id_floristeria numeric
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".telefonos ("cod_Int", numero, doc_identidad, doc_iden_empresa, id_floristeria) 
+    VALUES (p_cod_Int, p_numero, p_doc_identidad, p_doc_iden_empresa, p_id_floristeria);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_facturas_Floristerias(
+	 p_fecha_Emision_Fac_Floristeria date,
+	 p_id_floristeria_fac_floristeria numeric,
+	 p_doc_iden_fac_floristeria numeric,
+	 p_doc_iden_empresa_fac_floristeria numeric
+)
+LANGUAGE plpgsql AS $$
+DECLARE 
+ p_numero_Factura_Floristeria numeric;
+BEGIN
+     p_numero_Factura_Floristeria:= "esquemasProyecto".generar_numero_fac_floristeria(p_id_floristeria_fac_floristeria,  p_fecha_Emision_Fac_Floristeria);
+
+    INSERT INTO "esquemasProyecto"."facturas_Floristerias"("numero_Factura_Floristeria", "fecha_Emision_Fac_Floristeria", "total_Fac_Floristeria", id_floristeria_fac_floristeria, doc_iden_fac_floristeria, doc_iden_empresa_fac_floristeria) 
+    VALUES (p_numero_Factura_Floristeria, p_fecha_Emision_Fac_Floristeria, 0, p_id_floristeria_fac_floristeria, p_doc_iden_fac_floristeria,p_doc_iden_empresa_fac_floristeria);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_detalles_Fac_Floristerias( p_cantidad NUMERIC, p_puntuacion_Precio NUMERIC, p_puntuacion_Calidad NUMERIC, p_promedio NUMERIC, p_codigo_Catalogo_flor NUMERIC, p_id_floristeria_catalogo_flor NUMERIC, p_id_Detalle_Bouquet NUMERIC, p_id_floristeria_detalle_bouquet NUMERIC, p_codigo_Cat_Det_Bouquet NUMERIC, p_id_floristeria_det_fac_flor NUMERIC, p_numero_factura NUMERIC)
+LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO "esquemasProyecto"."detalles_Fac_Floristerias"("id_Detalle_Factura",  cantidad,  "puntuacion_Precio",  "puntuacion_Calidad",  promedio,  "codigo_Catalogo_flor",  "id_floristeria_catalogo_flor",  "id_Detalle_Bouquet",  "codigo_Cat_Det_Bouquet",   "id_floristeria_detalle_bouquet",   id_floristeria_det_fac_flor,  numero_factura) 
+    VALUES (nextval('"esquemasProyecto".det_fac_floristeria'),  p_cantidad,  p_puntuacion_Precio,  p_puntuacion_Calidad,  p_promedio,  p_codigo_Catalogo_flor, p_id_floristeria_catalogo_flor, p_id_Detalle_Bouquet,   p_codigo_Cat_Det_Bouquet,   p_id_floristeria_detalle_bouquet, p_id_floristeria_det_fac_flor, p_numero_factura);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_significados(
+	 p_tipo_Significado text,
+	 p_descripcion_Significado text
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".significados("id_Significado", "tipo_Significado", "descripcion_Significado") 
+    VALUES (nextval('"esquemasProyecto".id_significado'),p_tipo_Significado, p_descripcion_Significado);
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE "esquemasProyecto".insertar_enlaces(
+	 p_descripcion_Enlace text,
+	 p_id_color_enlace numeric,
+	 p_id_flor_corte numeric,
+	 p_id_significado numeric 
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+    
+    INSERT INTO "esquemasProyecto".enlaces("id_Enlace", "descripcion_Enlace", id_color_enlace, id_flor_corte, id_significado) 
+    VALUES (nextval('"esquemasProyecto".id_significado'),p_descripcion_Enlace, p_id_color_enlace,p_id_flor_corte,p_id_significado);
+END;
+$$;

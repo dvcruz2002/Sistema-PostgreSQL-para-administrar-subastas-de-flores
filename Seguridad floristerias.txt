@@ -1,0 +1,611 @@
+CREATE USER gerente_potted WITH PASSWORD 'gerente_1234';
+CREATE USER florista_potted WITH PASSWORD 'florista_1234';
+CREATE USER gerente_benedetti WITH PASSWORD 'gerente_1234';
+CREATE USER gerente_bienflor WITH PASSWORD 'gerente_1234';
+CREATE USER gerente_basta_doo WITH PASSWORD 'gerente_1234';
+CREATE USER gerente_everflora WITH PASSWORD 'gerente_1234';
+CREATE USER gerente_oleoflor WITH PASSWORD 'gerente_1234';
+CREATE USER contador_potted WITH PASSWORD 'contador_1234';
+CREATE USER contador_benedetti WITH PASSWORD 'contador_1234';
+CREATE USER contador_bienflor WITH PASSWORD 'contador_1234';
+CREATE USER contador_basta_doo WITH PASSWORD 'contador_1234';
+CREATE USER contador_everflora WITH PASSWORD 'contador_1234';
+CREATE USER contador_oleoflor WITH PASSWORD 'contador_1234';
+CREATE USER gerente_inv_potted WITH PASSWORD '123456';
+
+CREATE USER ventas_everflora WITH PASSWORD 'contador_1234';
+CREATE USER ventas_oleoflor WITH PASSWORD 'contador_1234';
+CREATE USER ventas_inv_potted WITH PASSWORD '123456';
+
+GRANT gerente_floristeria TO gerente_potted;
+GRANT gerente_floristeria TO gerente_benedetti;
+GRANT gerente_floristeria TO gerente_bienflor;
+GRANT gerente_floristeria TO gerente_basta_doo;
+GRANT gerente_floristeria TO gerente_everflora;
+GRANT gerente_floristeria TO gerente_oleoflor;
+GRANT gerente_inventario_floristeria TO gerente_inv_potted;
+GRANT contador_floristeria TO contador_potted;
+GRANT contador_floristeria TO contador_benedetti;
+GRANT contador_floristeria TO contador_bienflor;
+GRANT contador_floristeria TO contador_basta_doo;
+GRANT contador_floristeria TO contador_everflora;
+GRANT contador_floristeria TO contador_oleoflor;
+GRANT florista TO florista_potted;
+
+GRANT personal_ventas TO ventas_everflora;
+GRANT personal_ventas TO ventas_oleoflor;
+GRANT personal_ventas TO ventas_inv_potted;
+
+ALTER TABLE "esquemasProyecto"."contactos_Subastas" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."catalogos_Floristerias" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."detalles_Bouquets" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."historicos_Precios_Cat_Floristerias" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."facturas_Floristerias" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."detalles_Fac_Floristerias" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto".floristerias ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."usuarios_Floristeria" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto".telefonos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."clientes_Naturales" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "esquemasProyecto"."clientes_Juridicos" ENABLE ROW LEVEL SECURITY;
+
+
+
+CREATE POLICY acceso_floristerias
+ON "esquemasProyecto".floristerias
+FOR ALL
+USING (
+   ("id_Floristeria" = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_contactos
+ON "esquemasProyecto"."contactos_Subastas"
+FOR ALL
+USING (
+   (id_floristeria = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_fac_floristerias
+ON "esquemasProyecto"."facturas_Floristerias"
+FOR ALL
+USING (
+   (id_floristeria_fac_floristeria  = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_fac_floristerias
+ON "esquemasProyecto"."detalles_Fac_Floristerias"
+FOR ALL
+USING (
+   (id_floristeria_det_fac_flor  = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_cat_floristerias
+ON "esquemasProyecto"."catalogos_Floristerias"
+FOR ALL
+USING (
+   (id_floristeria_catalogo = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_bouquets
+ON "esquemasProyecto"."detalles_Bouquets"
+FOR ALL
+USING (
+   (id_floristeria_bouquet = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_usuarios_floristerias
+ON "esquemasProyecto"."usuarios_Floristeria"
+FOR ALL 
+USING (
+   (nombre_usuario = current_user)
+);
+
+CREATE POLICY acceso_historico_precios
+ON "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+FOR ALL
+USING (
+   (id_floristeria = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+);
+
+
+
+CREATE POLICY acceso_clientes_naturales_select
+ON "esquemasProyecto"."clientes_Naturales"
+FOR SELECT
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+           OR pg_has_role(current_user, 'Gerente Floristería', 'member')
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_fac_floristeria = "esquemasProyecto"."clientes_Naturales"."doc_Identidad"
+		
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+);
+
+CREATE POLICY acceso_clientes_naturales_update
+ON "esquemasProyecto"."clientes_Naturales"
+FOR UPDATE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_fac_floristeria = "esquemasProyecto"."clientes_Naturales"."doc_Identidad"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+)
+WITH CHECK (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_fac_floristeria = "esquemasProyecto"."clientes_Naturales"."doc_Identidad"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+);
+
+
+
+CREATE POLICY acceso_clientes_naturales_delete
+ON "esquemasProyecto"."clientes_Naturales"
+FOR DELETE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_fac_floristeria = "esquemasProyecto"."clientes_Naturales"."doc_Identidad"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+
+);
+
+
+CREATE POLICY acceso_clientes_naturales_insert
+ON "esquemasProyecto"."clientes_Naturales"
+FOR INSERT
+WITH CHECK  (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+    )
+);
+
+CREATE POLICY acceso_clientes_juridicos_select
+ON "esquemasProyecto"."clientes_Juridicos"
+FOR SELECT
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+           OR pg_has_role(current_user, 'Gerente Floristería', 'member')
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_empresa_fac_floristeria  = "esquemasProyecto"."clientes_Juridicos"."doc_Identidad_Empresa"
+		
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+);
+
+CREATE POLICY acceso_clientes_juridicos_update
+ON "esquemasProyecto"."clientes_Juridicos"
+FOR UPDATE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto"."clientes_Juridicos"."doc_Identidad_Empresa"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+)
+WITH CHECK (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto"."clientes_Juridicos"."doc_Identidad_Empresa"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+);
+
+
+
+CREATE POLICY acceso_clientes_juridicos_delete
+ON "esquemasProyecto"."clientes_Juridicos"
+FOR DELETE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."facturas_Floristerias" f
+        WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto"."clientes_Juridicos"."doc_Identidad_Empresa"
+          AND f.id_floristeria_fac_floristeria IN (
+              SELECT id_floristeria
+              FROM "esquemasProyecto"."usuarios_Floristeria" uf
+              WHERE uf.nombre_usuario = current_user
+          )
+    )
+
+);
+
+
+CREATE POLICY acceso_clientes_Juridicos_insert
+ON "esquemasProyecto"."clientes_Juridicos"
+FOR INSERT
+WITH CHECK  (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+    )
+);
+
+
+CREATE POLICY acceso_telefono_select
+ON "esquemasProyecto".telefonos
+FOR SELECT
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+           OR pg_has_role(current_user, 'Gerente Floristería', 'member')
+    )
+    AND (
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_fac_floristeria = "esquemasProyecto".telefonos.doc_identidad 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+        OR
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto".telefonos.doc_iden_empresa 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+
+		OR
+        EXISTS (
+            SELECT 1
+   			 FROM "esquemasProyecto"."usuarios_Floristeria" uf
+    		 WHERE uf.nombre_usuario = current_user
+     		 AND uf.id_floristeria = "esquemasProyecto".telefonos.id_floristeria
+        )
+    )
+);
+
+CREATE POLICY acceso_telefono_update
+ON "esquemasProyecto".telefonos
+FOR UPDATE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+         OR pg_has_role(current_user, 'Gerente Floristería', 'member')  
+    )
+    AND (
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_fac_floristeria = "esquemasProyecto".telefonos.doc_identidad 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+        OR
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto".telefonos.doc_iden_empresa 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+
+		OR
+        EXISTS (
+            SELECT 1
+   			 FROM "esquemasProyecto"."usuarios_Floristeria" uf
+    		 WHERE uf.nombre_usuario = current_user
+     		 AND uf.id_floristeria = "esquemasProyecto".telefonos.id_floristeria
+        )
+    )
+)
+WITH CHECK (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          OR pg_has_role(current_user, 'Gerente Floristería', 'member') 
+    )
+    AND (
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_fac_floristeria = "esquemasProyecto".telefonos.doc_identidad 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+        OR
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto".telefonos.doc_iden_empresa 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+
+		OR
+        EXISTS (
+            SELECT 1
+   			 FROM "esquemasProyecto"."usuarios_Floristeria" uf
+    		 WHERE uf.nombre_usuario = current_user
+     		 AND uf.id_floristeria = "esquemasProyecto".telefonos.id_floristeria
+        )
+    )
+);
+
+
+
+CREATE POLICY acceso_telefono_delete
+ON "esquemasProyecto".telefonos
+FOR DELETE
+USING (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+          OR pg_has_role(current_user, 'Gerente Floristería', 'member') 
+    )
+    AND (
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_fac_floristeria = "esquemasProyecto".telefonos.doc_identidad 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+        OR
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE f.doc_iden_empresa_fac_floristeria = "esquemasProyecto".telefonos.doc_iden_empresa 
+              AND f.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+
+		OR
+        EXISTS (
+            SELECT 1
+   			 FROM "esquemasProyecto"."usuarios_Floristeria" uf
+    		 WHERE uf.nombre_usuario = current_user
+     		 AND uf.id_floristeria = "esquemasProyecto".telefonos.id_floristeria
+        )
+    )
+
+);
+
+
+CREATE POLICY acceso_telefono_insert
+ON "esquemasProyecto".telefonos
+FOR INSERT
+WITH CHECK  (
+    current_user IN (
+        SELECT rolname
+        FROM pg_roles
+        WHERE pg_has_role(current_user, 'personal_ventas', 'member')
+		 OR pg_has_role(current_user, 'Gerente Floristería', 'member')
+    )
+);
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_contador_flor_fac_subasta AS 
+SELECT 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_subasta) AS "Subastadora",
+    "numero_Factura" AS "Numero de Factura", 
+    "fecha_Emision" AS "Fecha de Emision", 
+    total AS "Total"
+FROM 
+    "esquemasProyecto"."facturas_Subastas" 
+WHERE 
+    id_floristeria_subasta = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user)
+ORDER BY 
+    "Subastadora" ASC, "fecha_Emision" ASC;  -- Ordenar por la fecha de emisión de más antigua a más reciente
+
+ CREATE OR REPLACE VIEW "esquemasProyecto".vista_contador_flor_lote AS 
+SELECT 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_lote) AS "Subastadora",
+     numero_factura AS "Numero de Factura", 
+     cantidad AS "Cantidad de Flores", 
+     "precio_Final" AS "Precio de Adquisicion"
+FROM 
+    "esquemasProyecto".lotes
+WHERE 
+    numero_factura IN (SELECT "numero_Factura" FROM "esquemasProyecto"."facturas_Subastas"
+     WHERE id_floristeria_subasta = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user))
+GROUP BY 
+    "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_lote), numero_Factura, cantidad, "precio_Final";
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_flor_afiliaciones AS
+ SELECT "esquemasProyecto".obtener_nombre_subastadora(id_subastadora_afiliacion) AS "Subastadora"
+  FROM "esquemasProyecto".afiliaciones 
+  WHERE id_floristeria_afiliacion = (SELECT id_floristeria FROM "esquemasProyecto"."usuarios_Floristeria" WHERE nombre_usuario = current_user)
+  ORDER BY "Subastadora" asc;
+
+
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_clientes_naturales AS
+SELECT 
+    cn."doc_Identidad",
+    cn."primer_Nombre",
+    cn."primer_Apellido",
+    cn."segundo_Apellido",
+    cn."segundo_Nombre",
+    fl.nombre AS Floristeria
+FROM 
+    "esquemasProyecto"."clientes_Naturales" cn
+LEFT JOIN 
+    "esquemasProyecto"."facturas_Floristerias" f  ON f.doc_iden_fac_floristeria  = cn."doc_Identidad"
+LEFT JOIN 
+    "esquemasProyecto".floristerias fl ON fl."id_Floristeria" = f.id_floristeria_fac_floristeria
+WHERE 
+    
+     EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."usuarios_Floristeria" uf
+        WHERE uf.id_floristeria = f.id_floristeria_fac_floristeria
+        AND uf.nombre_usuario = current_user
+    );
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_clientes_juridicos AS
+SELECT 
+    cj."doc_Identidad_Empresa",
+    cj."nombre_Empresa",
+    fl.nombre AS Floristeria
+FROM 
+    "esquemasProyecto"."clientes_Juridicos" cj
+LEFT JOIN 
+    "esquemasProyecto"."facturas_Floristerias" f  ON f.doc_iden_empresa_fac_floristeria   = cj."doc_Identidad_Empresa" 
+LEFT JOIN 
+    "esquemasProyecto".floristerias fl ON fl."id_Floristeria" = f.id_floristeria_fac_floristeria
+WHERE 
+    
+     EXISTS (
+        SELECT 1
+        FROM "esquemasProyecto"."usuarios_Floristeria" uf
+        WHERE uf.id_floristeria = f.id_floristeria_fac_floristeria
+        AND uf.nombre_usuario = current_user
+    );
+
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_telefonos AS
+SELECT 
+    CONCAT(cn."primer_Nombre", ' ', cn."primer_Apellido") AS Nombre_Cliente,
+    cj."nombre_Empresa" As Nombre_Empresa_Cliente,		
+    f.nombre AS Floristeria,
+	t."cod_Int",
+    t.numero
+FROM 
+    "esquemasProyecto".telefonos t,"esquemasProyecto"."facturas_Floristerias" ff
+LEFT JOIN 
+    "esquemasProyecto"."clientes_Naturales" cn ON ff.doc_iden_fac_floristeria = cn."doc_Identidad"
+LEFT JOIN 
+    "esquemasProyecto"."clientes_Juridicos" cj ON ff.doc_iden_empresa_fac_floristeria = cj."doc_Identidad_Empresa"
+JOIN 
+    "esquemasProyecto".floristerias f ON f."id_Floristeria" = ff.id_floristeria_fac_floristeria
+WHERE 
+      EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE ff.doc_iden_fac_floristeria = t.doc_identidad 
+              AND ff.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        )
+        OR
+        EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."facturas_Floristerias" f
+            WHERE ff.doc_iden_empresa_fac_floristeria = t.doc_iden_empresa 
+              AND ff.id_floristeria_fac_floristeria IN (
+                  SELECT id_floristeria
+                  FROM "esquemasProyecto"."usuarios_Floristeria" uf
+                  WHERE uf.nombre_usuario = current_user
+              )
+        );

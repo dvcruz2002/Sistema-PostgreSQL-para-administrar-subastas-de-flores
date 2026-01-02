@@ -1,0 +1,128 @@
+CREATE USER gerente_nbv WITH PASSWORD '123456';
+CREATE USER gerente_tmh WITH PASSWORD '123456';
+CREATE USER gerente_floraxchange WITH PASSWORD '123456';
+CREATE USER administrador_CTA WITH PASSWORD '12345';
+GRANT gerente_subastadora TO gerente_nbv;
+GRANT gerente_subastadora TO gerente_tmh;
+GRANT gerente_subastadora TO gerente_floraxchange;
+GRANT administrador_clientes_subastadora TO administrador_CTA;
+
+CREATE POLICY acceso_usuarios_subastadores
+ON "esquemasProyecto"."usuarios_Subastadoras"
+FOR ALL 
+USING (
+   (nombre_usuario = current_user)
+);
+
+CREATE POLICY acceso_contratos_administradores_subastadoras_insert
+ON "esquemasProyecto".contratos
+FOR INSERT
+WITH CHECK(
+   (id_subastadora = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_contratos_administradores_subastadoras_update
+ON "esquemasProyecto".contratos
+FOR UPDATE
+WITH CHECK(
+   (id_subastadora = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_contratos_administradores_subastadoras_delete
+ON "esquemasProyecto".contratos
+FOR DELETE
+USING(
+   (id_subastadora = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_subastadoras_insert
+ON "esquemasProyecto"."detalle_Contratos"
+FOR INSERT
+WITH CHECK(
+   (id_subastadora_det_contrato  = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_subastadoras_update
+ON "esquemasProyecto"."detalle_Contratos"
+FOR UPDATE
+WITH CHECK(
+   (id_subastadora_det_contrato = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_subastadoras_delete
+ON "esquemasProyecto"."detalle_Contratos"
+FOR DELETE
+USING(
+   (id_subastadora_det_contrato = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_clientes_subastadoras_insert
+ON "esquemasProyecto".afiliaciones
+FOR INSERT
+WITH CHECK(
+   (id_subastadora_afiliacion  = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_clientes_subastadoras_update
+ON "esquemasProyecto".afiliaciones
+FOR UPDATE
+WITH CHECK(
+   (id_subastadora_afiliacion  = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE POLICY acceso_det_contratos_administradores_clientes_subastadoras_delete
+ON "esquemasProyecto".afiliaciones
+FOR DELETE
+USING(
+   (id_subastadora_afiliacion  = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user))
+);
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_sub_afiliaciones AS
+ SELECT "esquemasProyecto".obtener_nombre_floristeria(id_floristeria_afiliacion) AS "Floristeria"
+  FROM "esquemasProyecto".afiliaciones 
+  WHERE id_subastadora_afiliacion = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user)
+  ORDER BY "Floristeria" asc;
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_gerente_sub_contratos AS 
+SELECT 
+    "esquemasProyecto".obtener_nombre_productor(id_productor) AS "Productor", "fecha_Inicio" AS "Fecha de Firma", 
+    CASE 
+        WHEN "fecha_Cancelacion" IS NULL THEN 'Vigente' 
+        ELSE TO_CHAR("fecha_Cancelacion", 'YYYY-MM-DD')  -- Convertir a texto si es necesario
+    END AS "Fecha de Cancelacion",
+    "porcentaje_Produccion" AS "Porcentaje Ofrecido", 
+    clasificacion AS "Clasificación" 
+FROM "esquemasProyecto".contratos
+WHERE "id_ContratoBase" IS NULL AND id_subastadora = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user)
+ORDER BY "Fecha de Firma" ASC;
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_gerente_sub_pagos_multas AS
+ SELECT "esquemasProyecto".obtener_nombre_productor(id_productor_contrato) AS "Productor", fecha AS "Fecha de Pago", monto AS "Monto Pagado", tipo AS "Concepto"
+ FROM "esquemasProyecto"."pagos_Multas"
+ WHERE id_subastadora_contrato = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user)
+ ORDER BY fecha ASC;
+ 
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_gerente_sub_facturas AS
+SELECT "esquemasProyecto".obtener_nombre_floristeria(id_floristeria_subasta) AS "Comprador","numero_Factura" AS "Numero de Factura", "fecha_Emision" AS "Fecha de Emision", total AS "Total"
+FROM "esquemasProyecto"."facturas_Subastas"
+WHERE id_subastadora_subasta = (SELECT id_subastadora FROM "esquemasProyecto"."usuarios_Subastadoras" WHERE nombre_usuario = current_user)
+ORDER BY "Comprador" ASC, "Fecha de Emision" ASC;
+
+CREATE OR REPLACE VIEW "esquemasProyecto".vista_gerente_sub_lotes AS
+SELECT 
+    "esquemasProyecto".obtener_nombre_productor(id_productor_lote) AS "Productor", 
+    "esquemasProyecto".obtener_nombre_flor_productor(vbn_lote) AS "Flor Subastada", 
+    cantidad AS "Cantidad", 
+    "precio_Inicial" AS "Precio Inicial", 
+    "precio_Final" AS "Precio Final", 
+    (SELECT "fecha_Emision" 
+     FROM "esquemasProyecto"."facturas_Subastas" 
+     WHERE "numero_Factura" = numero_factura) AS "Fecha de Venta"
+FROM 
+    "esquemasProyecto".lotes
+WHERE 
+    id_subastadora_lote = (SELECT id_subastadora 
+                            FROM "esquemasProyecto"."usuarios_Subastadoras" 
+                            WHERE nombre_usuario = current_user)
+ORDER BY 
+    "Fecha de Venta";

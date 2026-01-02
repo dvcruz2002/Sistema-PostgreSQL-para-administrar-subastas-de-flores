@@ -1,0 +1,142 @@
+CREATE USER dev_andres WITH
+  SUPERUSER
+  NOINHERIT
+  NOCREATEDB
+  NOCREATEROLE
+  NOREPLICATION
+  BYPASSRLS
+  PASSWORD '123456';
+  CREATE USER dev_daniella WITH
+  SUPERUSER
+  NOINHERIT
+  NOCREATEDB
+  NOCREATEROLE
+  NOREPLICATION
+  BYPASSRLS
+  PASSWORD '123456';
+  CREATE USER dev_victor WITH
+  SUPERUSER
+  NOINHERIT
+  NOCREATEDB
+  NOCREATEROLE
+  NOREPLICATION
+  BYPASSRLS
+  PASSWORD '123456';
+CREATE ROLE gerente_subastadora NOINHERIT;
+CREATE ROLE gerente_productor NOINHERIT;
+CREATE ROLE gerente_floristeria NOINHERIT;
+CREATE ROLE florista NOINHERIT;
+CREATE ROLE contador_subastadora NOINHERIT;
+CREATE ROLE contador_productor NOINHERIT;
+CREATE ROLE contador_floristeria NOINHERIT;
+CREATE ROLE gerente_inventario_productor NOINHERIT;
+CREATE ROLE gerente_inventario_floristeria NOINHERIT;
+CREATE ROLE administrador_de_contratos_subastadora NOINHERIT;
+CREATE ROLE administrador_clientes_subastadora NOINHERIT;
+CREATE ROLE personal_ventas  NOINHERIT;
+
+
+GRANT ALL PRIVILEGES ON SCHEMA "esquemasProyecto" to dev_andres;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA "esquemasProyecto" to dev_andres;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA "esquemasProyecto" to dev_andres;
+GRANT ALL PRIVILEGES ON SCHEMA "esquemasProyecto" to dev_daniella;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA "esquemasProyecto" to dev_daniella;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA "esquemasProyecto" to dev_daniella;
+GRANT ALL PRIVILEGES ON SCHEMA "esquemasProyecto" to dev_victor;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA "esquemasProyecto" to dev_victor;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA "esquemasProyecto" to dev_victor;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO gerente_subastadora;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".subastadoras TO gerente_subastadora; 
+GRANT USAGE ON SEQUENCE "esquemasProyecto".id_subastadora  TO gerente_subastadora;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Subastadoras" TO gerente_subastadora;
+GRANT SELECT ON "esquemasProyecto".vista_gerente_sub_contratos TO gerente_subastadora; 
+GRANT SELECT ON "esquemasProyecto".vista_gerente_sub_pagos_multas TO gerente_subastadora; 
+GRANT SELECT ON "esquemasProyecto".vista_gerente_sub_lotes TO gerente_subastadora;
+GRANT SELECT ON "esquemasProyecto"."detalle_Contratos" TO gerente_subastadora; 
+GRANT SELECT ON "esquemasProyecto".vista_gerente_sub_facturas TO gerente_subastadora; 
+GRANT SELECT ON "esquemasProyecto".vista_sub_afiliaciones  TO gerente_subastadora;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO administrador_de_contratos_subastadora;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Subastadoras" TO administrador_de_contratos_subastadora;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".contratos TO administrador_de_contratos_subastadora;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".id_contrato TO administrador_de_contratos_subastadora;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."detalle_Contratos" TO administrador_de_contratos_subastadora;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO gerente_productor;
+GRANT SELECT, INSERT, UPDATE ON "esquemasProyecto"."flores_Corte" TO gerente_productor;
+GRANT USAGE ON SEQUENCE "esquemasProyecto"."id_flor_corte" TO gerente_productor;
+GRANT SELECT, INSERT ON "esquemasProyecto".colores TO gerente_productor;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".id_color TO gerente_productor;
+GRANT SELECT ON "esquemasProyecto".productores TO gerente_productor;
+GRANT SELECT ON "esquemasProyecto"."catalogos_Productores" TO gerente_productor;
+GRANT SELECT ON "esquemasProyecto".acceso_contratos_gerentes_productores TO gerente_productor;
+GRANT SELECT ON "esquemasProyecto".vista_gerente_prod_pagos_multas TO gerente_productor;
+GRANT SELECT ON "esquemasProyecto".vista_detalle_contratos_productores TO gerente_productor;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO contador_productor;
+GRANT SELECT ON "esquemasProyecto".productores TO contador_productor;
+GRANT SELECT ON "esquemasProyecto"."catalogos_Productores" TO contador_productor;
+GRANT SELECT ON "esquemasProyecto".contratos TO contador_productor;
+GRANT SELECT ON "esquemasProyecto"."pagos_Multas" TO contador_productor;
+GRANT SELECT ON "esquemasProyecto"."detalle_Contratos" TO contador_productor;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO gerente_inventario_productor;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."catalogos_Productores" TO gerente_inventario_productor;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."catalogos_Floristerias" TO gerente_floristeria;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".floristerias TO gerente_floristeria;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".id_floristeria TO gerente_floristeria; 
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."historicos_Precios_Cat_Floristerias" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Floristeria" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."facturas_Floristerias" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."detalles_Fac_Floristerias" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto".vista_flor_afiliaciones  TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."contactos_Subastas" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."detalles_Bouquets" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."clientes_Naturales" TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto"."clientes_Juridicos" TO gerente_floristeria;
+GRANT SELECT,INSERT, UPDATE, DELETE ON "esquemasProyecto".telefonos TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto".significados TO gerente_floristeria;
+GRANT SELECT ON "esquemasProyecto".enlaces TO gerente_floristeria;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO gerente_inventario_floristeria;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".codigo_cat_flor TO gerente_inventario_floristeria;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."catalogos_Floristerias" TO gerente_inventario_floristeria;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO florista;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Floristeria" TO florista;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."detalles_Bouquets" TO florista;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".id_bouquet TO florista;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".significados TO florista;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".enlaces TO florista;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO contador_floristeria;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Floristeria" TO contador_floristeria;
+GRANT SELECT ON "esquemasProyecto".vista_contador_flor_fac_subasta TO contador_floristeria;
+GRANT SELECT ON "esquemasProyecto".vista_contador_flor_lote TO contador_floristeria;
+GRANT SELECT ON "esquemasProyecto".floristerias TO contador_floristeria;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."facturas_Floristerias" TO contador_floristeria;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."detalles_Fac_Floristerias" TO contador_floristeria;
+GRANT USAGE ON SEQUENCE "esquemasProyecto".det_fac_floristeria TO contador_floristeria;
+GRANT EXECUTE ON PROCEDURE "esquemasProyecto".calcular_ganancias_netas(id_florist numeric, mes integer, anio integer) TO contador_floristeria;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO administrador_clientes_subastadora;
+GRANT USAGE ON SEQUENCE  "esquemasProyecto".id_contacto TO administrador_clientes_subastadora ;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."contactos_Subastas" TO administrador_clientes_subastadora;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".afiliaciones TO administrador_clientes_subastadora;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Subastadoras" TO administrador_clientes_subastadora;
+GRANT SELECT ON "esquemasProyecto".vista_sub_afiliaciones TO administrador_clientes_subastadora;
+GRANT SELECT ON "esquemasProyecto".vista_contactos_floristerias TO administrador_clientes_subastadora;
+
+GRANT USAGE ON SCHEMA "esquemasProyecto" TO personal_ventas;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."clientes_Naturales" TO personal_ventas;  
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto"."clientes_Juridicos" TO personal_ventas;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "esquemasProyecto".telefonos TO personal_ventas  ;
+GRANT SELECT ON "esquemasProyecto"."usuarios_Floristeria" TO personal_ventas;
+GRANT SELECT ON "esquemasProyecto"."esquemasProyecto"."facturas_Floristerias"  TO personal_ventas;
+GRANT SELECT ON "esquemasProyecto".vista_clientes_naturales  TO personal_ventas;
+GRANT SELECT ON "esquemasProyecto".vista_clientes_juridicos TO personal_ventas;
+GRANT SELECT ON "esquemasProyecto".vista_telefonos   TO personal_ventas;
+

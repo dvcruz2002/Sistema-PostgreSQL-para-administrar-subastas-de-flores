@@ -1,0 +1,282 @@
+CALL "esquemasProyecto".insertar_pais('Países Bajos', 'EU');
+
+	CALL "esquemasProyecto".insertar_varios_paises(
+    ARRAY['Brazil', 'Argentina', 'Chile', 'Perú', 'Colombia'],
+    ARRAY['AME', 'AME', 'AME', 'AME', 'AME']
+);
+
+
+CALL "esquemasProyecto".insertar_subastadoras('Producion San jose', 1);
+
+	CALL "esquemasProyecto".insertar_varias_subastadoras(
+    ARRAY['Flores de Calidad', 'DenmeFlores', 'Produzcoflores'],
+    ARRAY[2, 1, 3]
+);
+
+
+CALL "esquemasProyecto".insertar_flores_Corte('Wawu','Bellis','Wawu del griego "skividitoilet", que significa amistad','Rojo, rosa, blanco, amarillo, naranja, bicolor', '15-25');
+
+	CALL "esquemasProyecto".insertar_varias_flores_Corte(
+    ARRAY['Rosa1', 'Rosa2'],
+    ARRAY['Rosa1', 'Rosa2'],
+	ARRAY['El nombre "rosa" proviene del latín "rosa", que a su vez tiene raíces en el griego antiguo "rhodon".1', 'El nombre "rosa" proviene del latín "rosa", que a su vez tiene raíces en el griego antiguo "rhodon".2'],
+	ARRAY['rosa, rojo, amarillo', 'naranja, azul y morado.'],
+	ARRAY['10-14', '10-20']
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_colores('Verde','#008000','Color de la naturaleza, asociado con la esperanza, la renovación y el crecimiento.');
+
+	CALL "esquemasProyecto".insertar_varios_colores(
+    ARRAY['Verde', ' verde azulado'],
+    ARRAY['008000', '#008080'],
+	ARRAY['Color de la naturaleza, asociado con la esperanza, la renovación y el crecimiento.', 'Es un color que puede ser revitalizante y rejuvenecedor.']
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_productores('waza2','#waza.com2',1);
+
+	CALL "esquemasProyecto".insertar_varios_productores(
+    ARRAY['Peru productor2', 'Bolivia Pro2'],
+    ARRAY['peru.com2', '#bolivia.com2'],
+	ARRAY[1, 1]
+);
+
+CALL "esquemasProyecto".insertar_catalogos_Productores(312314,'Corazon de seda',7,1);
+
+	CALL "esquemasProyecto".insertar_varios_catalogos_Productores(
+    ARRAY[1415161, 213123],
+    ARRAY['Wassap', 'Seda'],
+	ARRAY[5, 14],
+	ARRAY[1, 2]
+	
+);
+
+
+CALL "esquemasProyecto".insertar_contrato('2023-11-24',NULL, 'CA', 20, 1, 1, NULL, NULL, NULL);
+
+	CALL "esquemasProyecto".insertar_varios_contrato(
+    ARRAY[to_date('2023-11-25', 'YYYY-MM-DD'), to_date('2023-11-26', 'YYYY-MM-DD')],
+	ARRAY[NULL::date, NULL::date],
+    ARRAY['CA', 'CA'],
+    ARRAY[20, 10],
+    ARRAY[1, 1],
+    ARRAY[1, 2],
+    ARRAY[NULL::numeric, NULL::numeric], -- el null se tiene que declarar a si sino no funciona 
+    ARRAY[NULL::numeric, NULL::numeric], 
+    ARRAY[NULL::numeric, NULL::numeric]  
+);
+
+
+
+CALL "esquemasProyecto".insertar_pagos_Multas(to_date('2023-11-25', 'YYYY-MM-DD'), 500, 'MEMBRESIA', 1, 1, 1);
+	
+	CALL "esquemasProyecto".insertar_varios_pagos_Multas(
+    ARRAY[to_date('2023-11-25', 'YYYY-MM-DD'), to_date('2023-11-26', 'YYYY-MM-DD')],
+    ARRAY[500, 500],
+    ARRAY['MEMBRESIA', 'MEMBRESIA'],
+    ARRAY[1, 1],
+    ARRAY[1, 1],
+    ARRAY[1, 1]
+    
+);
+
+
+
+
+
+
+CALL "esquemasProyecto".insertar_floristerias('Susie', 'Susie@gmail.com', 8); 
+	
+  	CALL "esquemasProyecto".insertar_varias_floristerias(
+    ARRAY['Flowers Sus', 'Rosie'],
+    ARRAY['Flowers.Sus@gmail.com', 'Rosie@gmail.com'],
+    ARRAY[8, 8]
+);
+
+
+CALL "esquemasProyecto".insertar_contactos_Subastas(29922120 ,'Victor','Paredes','Arevalo', 6); 
+	
+  	CALL "esquemasProyecto".insertar_varios_contactos_Subastas(
+    ARRAY[29922121, 29922122],
+    ARRAY['Viktor', 'Alejandro'],
+    ARRAY['Cronwhell', 'Cabello'],
+	ARRAY['Lopez', 'Hurtado'],
+	ARRAY[6, 6]
+);
+
+
+
+
+
+CALL "esquemasProyecto".insertar_afiliaciones(1 ,3); 
+	
+  	CALL "esquemasProyecto".insertar_varias_afiliaciones(
+    ARRAY[6, 6],
+    ARRAY[1, 2]
+);
+
+
+
+
+
+
+ CALL "esquemasProyecto".insertar_facturas_Subastas(21240101, '2024-01-04', 'N', 300, 1, 1); 
+	
+  	CALL "esquemasProyecto".insertar_varias_facturas_Subastas(
+    ARRAY[22240101, 23240101],
+    ARRAY[to_date('2024-01-04','YYYY-MM-DD'), to_date('2024-01-04','YYYY-MM-DD')],
+	ARRAY['N', 'N'],
+	ARRAY[301, 302],
+	ARRAY[1, 1],
+	ARRAY[1, 1]
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_lotes(0.57, 500, 175, 200, 20240101, 1, 1, 1, 1, 54185); 
+	
+  	CALL "esquemasProyecto".insertar_varios_lotes(
+    ARRAY[0.57, 0.57],
+    ARRAY[696, 969],
+	ARRAY[175, 175],
+	ARRAY[200, 200],
+	ARRAY[20240101, 20240101],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[54185, 54185]
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_catalogos_Floristerias('Gerbera Icy', 'La Gerbera Icy es una variedad de gerbera conocida por sus pétalos blancos y su centro amarillo, que le da un aspecto fresco y limpio, similar al hielo. Esta flor es apreciada por su belleza y su capacidad para iluminar cualquier arreglo floral con su apariencia pura y brillante.', 1, 3, 21); 
+	
+  	CALL "esquemasProyecto".insertar_varios_catalogos_Floristerias(
+    ARRAY['nombre1', 'nombre2'],
+    ARRAY['Desc1', 'desc2'],
+	ARRAY[1, 1],
+	ARRAY[3, 3],
+	ARRAY[21, 21]
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_historicos_Precios_Cat_Floristerias('2024-01-31', 0.7, '2024-02-16', 45, 1, 1); 
+	
+  	CALL "esquemasProyecto".insertar_varios_historicos_Precios_Cat_Floristerias(
+    ARRAY[to_date('2024-02-01','YYYY-MM-DD'), to_date('2024-02-02','YYYY-MM-DD')],
+    ARRAY[ 0.7,  0.7],
+	ARRAY[to_date('2024-02-15','YYYY-MM-DD'), to_date('2024-02-25','YYYY-MM-DD')],
+	ARRAY[45, 45],
+	ARRAY[1, 1],
+	ARRAY[1, 1]
+);
+
+
+
+
+CALL "esquemasProyecto".insertar_detalles_Bouquets(11, 40, 50, 'Un ramo de Gerberas Blancas es un símbolo de pureza y elegancia. Sus pétalos blancos y su centro amarillo iluminan cualquier espacio, transmitiendo serenidad y claridad.', 6, 7); 
+	
+  	CALL "esquemasProyecto".insertar_varios_detalles_Bouquets(
+    ARRAY[12, 13],
+    ARRAY[ 40, 40],
+	ARRAY[50, 50],
+	ARRAY['Desc1', 'Desc2'],
+	ARRAY[6, 6],
+	ARRAY[7, 7]
+);
+
+
+
+
+
+CALL "esquemasProyecto".insertar_clientes_Naturales(29922120, 'Victor', 'Paredes', 'Alejandro', 'Arevalo'); 
+	
+  	CALL "esquemasProyecto".insertar_varios_clientes_Naturales(
+    ARRAY[29922121, 29922122],
+    ARRAY['Victor', 'Victor'],
+	ARRAY['Victor', 'Victor'],
+	ARRAY['Victor', 'Victor'],
+	ARRAY['Victor', 'Victor']
+);
+
+
+ CALL "esquemasProyecto".insertar_telefonos(32, 201234567, NULL, NULL, 1); 
+	
+  	CALL "esquemasProyecto".insertar_varios_telefonos(
+        ARRAY[33, 34],
+    	ARRAY[201234567, 201234567],
+	ARRAY[NULL::numeric, NULL::numeric],
+	ARRAY[NULL::numeric, NULL::numeric],
+	ARRAY[1, 1]
+);
+
+
+
+
+
+CALL "esquemasProyecto".insertar_facturas_Floristerias(20241205, '2024-12-18', 6, 2, 56789012, NULL); 
+	
+  	CALL "esquemasProyecto".insertar_varias_facturas_Floristerias(
+        ARRAY[20241206, 20241207],
+    	ARRAY[to_date('2024-12-18','YYYY-MM-DD'), to_date('2024-12-18','YYYY-MM-DD')],
+	ARRAY[6, 6],
+	ARRAY[2, 2],
+	ARRAY[56789012, 56789012],
+	ARRAY[NULL::numeric, NULL::numeric]
+);
+
+
+
+
+
+CALL "esquemasProyecto".insertar_detalles_Fac_Floristerias(25, 5, 5, 5, NULL, NULL, 1, 1, 1, 1, 20240101); 
+	
+  	CALL "esquemasProyecto".insertar_varios_detalles_Fac_Floristerias(
+    	ARRAY[25, 25],
+    	ARRAY[5, 5],
+	ARRAY[5, 5],
+	ARRAY[5, 5],
+	ARRAY[NULL::numeric, NULL::numeric],
+	ARRAY[NULL::numeric, NULL::numeric],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[1, 1],
+	ARRAY[20240101, 20240101]
+	
+);
+
+
+
+
+
+CALL "esquemasProyecto".insertar_significados('OCASION', 'waza'); 
+	
+  	CALL "esquemasProyecto".insertar_varios_significados(
+    	ARRAY['OCASION', 'SENTIMIENTO'],
+    	ARRAY['Waza','amor al cielo']
+	
+);
+
+
+
+CALL "esquemasProyecto".insertar_enlaces(NULL, 1, 1, 1); 
+	
+	CALL "esquemasProyecto".insertar_varios_enlaces(
+   	ARRAY[NULL::text, NULL::text],
+    	ARRAY[1,1],
+	ARRAY[1,1],
+	ARRAY[1,1]
+	
+);
+

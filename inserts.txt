@@ -1,0 +1,386 @@
+INSERT INTO "esquemasProyecto".paises ("id_Pais", nombre, continente)
+VALUES 
+	(nextval('"esquemasProyecto".id_pais'), 'Países Bajos', 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'Austria' , 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'Colombia', 'AME'),
+	(nextval('"esquemasProyecto".id_pais'), 'Alemania', 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'Italia', 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'España', 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'Serbia', 'EU'),
+	(nextval('"esquemasProyecto".id_pais'), 'Estados Unidos', 'AME'),
+	(nextval('"esquemasProyecto".id_pais'), 'México', 'AME');
+
+INSERT INTO "esquemasProyecto".subastadoras ("id_Subastadora", nombre, id_pais)
+VALUES 
+	(nextval('"esquemasProyecto".id_subastadora'),'Nederlands Bloemisten vereniging', 1),
+	(nextval('"esquemasProyecto".id_subastadora'), 'Trade Mart Holland', 1),
+	(nextval('"esquemasProyecto".id_subastadora'), 'FloraXchange', 1);
+
+INSERT INTO "esquemasProyecto"."flores_Corte" ("id_FlorCorte", "nombre_Comun", "genero_Especie", etimologia, colores, temperatura)
+VALUES 
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Rosa', 'Rosa', 'Del latín "rosa", que significa "rosa".', 'Rojo, rosa, blanco, amarillo, naranja, bicolor', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Tulipán', 'Tulipa', 'Del persa "tulband", que significa "turbante".', 'Rojo, amarillo, blanco, morado, bicolor', '10-20'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Margarita', 'Bellis',  'Del latín "bellus", que significa "bonito".', 'Blanco con centro amarillo, rosa, rojo', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Girasol', 'Helianthus', 'Del griego "helios" (sol) y "anthos" (flor).', 'Amarillo, naranja', '20-30'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Orquídea', 'Orchidaceae', 'Del griego "orkhis", que significa "testículo".', 'Amplia variedad: blanco, rosa, morado, amarillo, bicolor, moteado', '18-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Lirio', 'Lilium', 'Del griego "leirion", que significa "lirio".', 'Blanco, rosa, naranja, amarillo, morado', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Clavel', 'Dianthus', 'Del griego "dios" (divino) y "anthos" (flor).', 'Rojo, rosa, blanco, amarillo, bicolor', '10-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Azucena', 'Lilium candidum',  'Del latín "candidus", que significa "blanco".', 'Blanco puro', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Hortensia', 'Hydrangea', 'Del griego "hydor" (agua) y "angos" (vaso).', 'Azul, rosa, blanco, morado', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Dalia', 'Dahlia', 'Nombrada en honor al botánico sueco Anders Dahl.', 'Rojo, rosa, naranja, amarillo, blanco, bicolor', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Violeta', 'Viola', 'Del latín "viola", que significa "violeta".', 'Violeta, azul, blanco, amarillo', '10-20'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Gladiolo', 'Gladiolus', 'Del latín "gladius", que significa "espada".', 'Rojo, rosa, naranja, blanco, amarillo, bicolor', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Fresia', 'Fresia', 'Nombrada en honor al botánico alemán Friedrich Heinrich Theodor Freese.', 'Blanco, amarillo, rosa, morado', '10-20'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Crisantemo', 'Chrysanthemum', 'Del griego "chrysos" (oro) y "anthos" (flor).', 'Amarillo, blanco, rojo, rosa, morado', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Jazmín', 'Jasminum', 'Del persa "yasmin", que significa "regalo de Dios".', 'Blanco, amarillo', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Loto', 'Nelumbo', 'Símbolo de pureza en muchas culturas orientales.', 'Rosa, blanco, rosa pálido', '20-30'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Amapola', 'Papaver', 'Del latín "papaver", que significa "amapola".', 'Rojo, naranja, blanco', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Campanilla', 'Campanula', 'Del latín "campana", por la forma de la flor.', 'Azul, violeta, blanco, rosa', '10-20'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Geranio', 'Pelargonium', 'Del griego "pelargos", que significa "cigüeña".', 'Rojo, rosa, blanco, morado, bicolor', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Iris', 'Iris', 'Del griego "iris", que significa "arco iris".', 'Azul, violeta, amarillo, blanco, bicolor', '15-25'),
+	(nextval('"esquemasProyecto".id_flor_corte'), 'Gerbera', 'Gerbera', 'Del botánico Trangott Gerber', 'rojo, rosa, naranja, amarillo, blanco, bicolor, morado', '15-25');
+
+INSERT INTO "esquemasProyecto".colores ("id_Color", nombre,"codigo_Color", descripcion)
+VALUES 
+	(nextval('"esquemasProyecto".id_color'), 'Rojo', '#FF0000', 'Tono cálido y vibrante, asociado con la pasión, el amor y la energía.'),
+    (nextval('"esquemasProyecto".id_color'), 'Rosa', '#FFC0CB', 'Tono suave y romántico, que evoca sentimientos de amor, dulzura y feminidad.'),
+    (nextval('"esquemasProyecto".id_color'), 'Blanco', '#FFFFFF', 'Color puro y limpio, símbolo de inocencia, paz y nueva vida.'),
+    (nextval('"esquemasProyecto".id_color'), 'Amarillo', '#FFFF00', 'Color alegre y cálido, asociado con la felicidad, la amistad y la energía.'),
+    (nextval('"esquemasProyecto".id_color'), 'Naranja', '#FFA500', 'Color vibrante y exótico, que evoca sentimientos de entusiasmo y alegría.'),
+    (nextval('"esquemasProyecto".id_color'), 'Morado', '#800080', 'Color misterioso y sofisticado, asociado con la realeza, la sabiduría y la espiritualidad.'),
+    (nextval('"esquemasProyecto".id_color'), 'Azul', '#0000FF', 'Color fresco y calmante, que evoca sentimientos de tranquilidad, confianza y armonía.'),
+    (nextval('"esquemasProyecto".id_color'), 'Verde', '#008000', 'Color de la naturaleza, asociado con la esperanza, la renovación y el crecimiento.'),
+    (nextval('"esquemasProyecto".id_color'), 'Turquesa', '#40E0D0', 'Tono intermedio entre el azul y el verde, que evoca sensaciones de calma y frescura.');
+
+INSERT INTO "esquemasProyecto".productores ("id_Productor", nombre,"pagina_Web", id_pais)
+VALUES 
+	(nextval('"esquemasProyecto".id_productor'), 'Dümmen Orange', 'https://latam.dummenorange.com/site/es', 1),
+	(nextval('"esquemasProyecto".id_productor'), 'Multiflora Ltd', 'https://multiflora.com/', 3),
+	(nextval('"esquemasProyecto".id_productor'), 'Selecta Group', 'https://www.selectacutflowers.com/es/home', 4);
+
+INSERT INTO "esquemasProyecto"."catalogos_Productores" ("VBN", "nombre_Flor", id_florcorte, id_productor)
+VALUES 
+	(54185, 'Icy', 21, 1),
+	(24655, 'Safari', 7, 1),
+	(24511, 'Dorito', 14, 1),
+	(00451, 'Orange crush', 1, 2),
+	(46851, 'Sunagua', 3, 2),
+	(23545, 'Chivas Dark', 14, 2),
+	(12554, 'Don Pedro', 7, 3),
+	(95266, 'Rosa Nova', 21, 3),
+	(41987, 'Heartbeat', 14, 3);
+
+INSERT INTO "esquemasProyecto".contratos ("id_Contrato", "fecha_Inicio","fecha_Cancelacion", clasificacion, "porcentaje_Produccion", id_subastadora, id_productor, "id_Subastadora_Base", "id_Productor_Base", "id_ContratoBase")
+VALUES
+    	(nextval('"esquemasProyecto".id_contrato'), '2023-11-24', NULL,'CA', 20, 1, 1, NULL, NULL, NULL),
+	(nextval('"esquemasProyecto".id_contrato'), '2023-12-01', NULL,'CB', 15, 2, 2, NULL, NULL, NULL),
+    	(nextval('"esquemasProyecto".id_contrato'), '2023-12-15', NULL,'CC', 25, 1, 3, NULL, NULL, NULL),
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-01-01', NULL,'CG', 10, 2, 1, NULL, NULL, NULL),
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-01-15', NULL,'CA', 30, 1, 2, NULL, NULL, NULL),
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-02-01', NULL,'CB', 20, 3, 1, NULL, NULL, NULL),
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-02-15', NULL,'CC', 15, 2, 3, NULL, NULL, NULL),
+	-- Renovaciones 
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-11-24', NULL,'CA', 20, 1, 1, 1, 1, 1),
+    	(nextval('"esquemasProyecto".id_contrato'), '2024-12-01', NULL,'CB', 15, 2, 2, 2, 2, 2);
+
+INSERT INTO "esquemasProyecto"."pagos_Multas" ("id_PagoMulta", fecha, monto, tipo, id_contrato, id_subastadora_contrato, id_productor_contrato)
+VALUES 
+	(nextval('"esquemasProyecto".id_pago_multa'), '2023-11-24', 500, 'MEMBRESIA', 1, 1, 1),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2023-12-01', 500, 'MEMBRESIA', 2, 2, 2),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2023-12-15', 500, 'MEMBRESIA', 3, 1, 3),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-01-01', 500, 'MEMBRESIA', 4, 2, 1),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-01-15', 500, 'MEMBRESIA', 5, 1, 2),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-02-01', 500, 'MEMBRESIA', 6, 3, 1),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-02-15', 500, 'MEMBRESIA', 7, 2, 3),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-11-24', 500, 'MEMBRESIA', 1, 1, 1),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-12-01', 500, 'MEMBRESIA', 2, 2, 2),
+	(nextval('"esquemasProyecto".id_pago_multa'), '2024-04-22', 40000000, 'MULTA', 7, 2, 3);
+
+INSERT INTO "esquemasProyecto"."detalle_Contratos" (id_subastadora_det_contrato, id_productor_det_contrato, id_contrato_det_contrato, "id_Productor_Cat", vbn, cantidad)
+VALUES 
+	(1, 1, 1, 1, 54185, 15000000),
+	(1, 1, 1, 1, 24655, 15000000),
+	(1, 1, 1, 1, 24511, 30000000),
+	(2, 2, 2, 2, 00451, 30000000),
+	(1, 3, 3, 3, 12554, 37500000),
+	(1, 3, 3, 3, 95266, 25000000),
+	(2, 1, 4, 1, 24511, 15000000),
+	(2, 1, 4, 1, 54185, 15000000),
+	(1, 2, 5, 2, 23545, 60000000),
+	(3, 1, 6, 1, 24511, 30000000),
+	(3, 1, 6, 1, 24655, 30000000),
+	(2, 3, 7, 3, 12554, 12500000),
+	(2, 3, 7, 3, 95266, 12500000),
+	(2, 3, 7, 3, 41987, 12500000),
+	(1, 1, 8, 1, 54185, 15000000),
+	(1, 1, 8, 1, 24655, 15000000),
+	(1, 1, 8, 1, 24511, 30000000),
+	(2, 2, 9, 2, 00451, 30000000);
+
+INSERT INTO "esquemasProyecto".floristerias ("id_Floristeria", nombre, email, id_pais_floristeria)
+VALUES 
+	(nextval('"esquemasProyecto".id_floristeria'), 'Potted B.V.', 'team@potted.nl', 1),
+	(nextval('"esquemasProyecto".id_floristeria'), 'Benedetti Srl', 'info@benedettifiori.com', 5),
+	(nextval('"esquemasProyecto".id_floristeria'), 'Bienflor SLL', 'info@bienflor.com', 6),
+	(nextval('"esquemasProyecto".id_floristeria'), 'Basta d.o.o.', 'office@basta.co.rs', 7),
+	(nextval('"esquemasProyecto".id_floristeria'), 'Everflora Chicago Inc.', 'info@everflora.com', 8),
+	(nextval('"esquemasProyecto".id_floristeria'), 'Oleoflor', 'carlos.estrada@oleoflor.com.mx', 9);
+
+INSERT INTO "esquemasProyecto"."contactos_Subastas" ("id_Contacto", "doc_Identidad", "primer_Nombre", "primer_Apellido", "segundo_Apellido", id_floristeria)
+VALUES 
+	(nextval('"esquemasProyecto".id_contacto'), 514682569, 'Daan', 'Klein', 'Rooseboom', 1),
+	(nextval('"esquemasProyecto".id_contacto'), 651835425, 'Marco', 'Rossi', 'Bianchi', 2),
+	(nextval('"esquemasProyecto".id_contacto'), 511489524, 'José', 'García', 'Fernández', 3),
+	(nextval('"esquemasProyecto".id_contacto'), 624587154,'Hans', 'Müller', 'Schmidt', 4),
+	(nextval('"esquemasProyecto".id_contacto'), 629845711, 'Marko', 'Petrović', 'Jovanović', 5),
+	(nextval('"esquemasProyecto".id_contacto'), 352245558, 'Juan', 'Carlos', 'López', 6),
+	(nextval('"esquemasProyecto".id_contacto'), 541657254, 'Lucas', 'Groot', 'Rooseboom', 1),
+	(nextval('"esquemasProyecto".id_contacto'), 264255498, 'Giulia', 'Conti', 'Verdi', 2),
+	(nextval('"esquemasProyecto".id_contacto'), 241579985, 'Laura', 'López', 'Martínez', 3);
+
+INSERT INTO "esquemasProyecto".afiliaciones (id_floristeria_afiliacion, id_subastadora_afiliacion)
+VALUES 
+	(1, 1),
+	(2, 2),
+	(3, 3),
+	(4, 1),
+	(5, 2),
+	(6, 3),
+	(1, 2),
+	(2, 3),
+	(3, 1);
+
+INSERT INTO "esquemasProyecto"."facturas_Subastas" ("numero_Factura", "fecha_Emision", envio, total, id_subastadora_subasta, id_floristeria_subasta)
+VALUES 
+	(20240101, '2024-01-30', 'N', 200, 1, 1),
+	(20240301, '2024-03-15', 'N', 600, 2, 2),
+	(20240501, '2024-05-01', 'S', 847, 3, 3),
+	(20240601, '2024-06-21', 'S', 429, 1, 4),
+	(20240602, '2024-06-30', 'S', 550, 2, 5),
+	(20240701, '2024-07-02', 'S', 726, 3, 6),
+	(20241001, '2024-10-12', 'N', 530, 2, 1),
+	(20241002, '2024-10-17', 'S', 209, 3, 2),
+	(20241101, '2024-11-30', 'N', 210, 1, 3);
+
+INSERT INTO "esquemasProyecto".lotes ("id_Lote", "BI", cantidad, "precio_Inicial", "precio_Final", numero_factura, id_contrato_lote, id_productor_lote, id_subastadora_lote, id_productor_catologo_lote, vbn_lote)
+VALUES 
+	(nextval('"esquemasProyecto".id_lote'), 0.57, 500, 175, 200, 20240101, 1, 1, 1, 1, 54185),
+	(nextval('"esquemasProyecto".id_lote'), 0.83, 700, 525, 600, 20240301, 2, 2, 2, 2, 00451),
+	(nextval('"esquemasProyecto".id_lote'), 0.92, 1000, 500, 570, 20240501, 6, 1, 3, 1, 24655),
+	(nextval('"esquemasProyecto".id_lote'), 0.68, 500, 175, 200, 20240501, 6, 1, 3, 1, 24511),
+	(nextval('"esquemasProyecto".id_lote'), 0.75, 800, 320, 390, 20240601, 5, 2, 1, 2, 23545),
+	(nextval('"esquemasProyecto".id_lote'), 0.99, 700, 420, 500, 20240602, 7, 3, 2, 3, 41987),
+	(nextval('"esquemasProyecto".id_lote'), 0.91, 900, 540, 660, 20240701, 6, 1, 3, 1, 24511),
+	(nextval('"esquemasProyecto".id_lote'), 0.75, 1200, 480, 530, 20241001, 4, 1, 2, 1, 24511),
+	(nextval('"esquemasProyecto".id_lote'), 0.54, 600, 180, 190, 20241002, 6, 1, 3, 1, 24655),
+	(nextval('"esquemasProyecto".id_lote'), 0.64, 600, 210, 220, 20241101, 3, 3, 1, 3, 95266);
+	
+INSERT INTO "esquemasProyecto"."catalogos_Floristerias" (codigo,"nombre_Propio", descripcion, id_floristeria_catalogo, id_color, id_flor_corte_catalogo_floristerias)
+VALUES 
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Gerbera Icy', 'La Gerbera Icy es una variedad de gerbera conocida por sus pétalos blancos y su centro amarillo, que le da un aspecto fresco y limpio, similar al hielo. Esta flor es apreciada por su belleza y su capacidad para iluminar cualquier arreglo floral con su apariencia pura y brillante.', 1, 3, 21),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Rosa Orange', 'La rosa Orange Crush es una variedad de rosa conocida por su vibrante color naranja, que puede variar desde tonos más claros hasta un naranja intenso. Es apreciada por su belleza y su capacidad para añadir un toque de energía y vitalidad a cualquier arreglo floral.', 2, 5, 1),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Clavel Safari', 'El clavel Safari se caracteriza por sus pétalos de colores intensos, que pueden variar desde tonos rojos y naranjas hasta amarillos y rosados. Los pétalos suelen tener bordes dentados, lo que añade un toque de elegancia y sofisticación a la flor. Además, los claveles Safari son conocidos por su fragancia suave y agradable.', 3, 1, 7),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Crisantemo Dorito', 'El crisantemo Dorito es una variedad de crisantemo conocida por sus vibrantes colores y su resistencia. Esta flor pertenece a la familia Asteraceae y es apreciada por su belleza y durabilidad, lo que la hace ideal para arreglos florales y decoraciones.', 3, 5, 14),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Crisantemo Chivas Dark', 'El crisantemo Chivas Dark es conocido por su color bronce oscuro y se utiliza comúnmente en arreglos de Mum Ball', 4, 4, 14),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Crisantemo Heartbeat', 'El crisantemo Heartbeat se distingue por sus pétalos largos y delicados que se disponen en capas, formando una flor exuberante y llena de vida. Los colores de esta flor son intensos y pueden variar, pero siempre mantienen una apariencia fresca y atractiva. Además, los crisantemos Heartbeat son conocidos por su durabilidad, lo que los hace ideales para arreglos florales que necesitan mantenerse frescos durante varios días.', 5, 2, 14),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Crisantemo Cheddar', 'El crisantemo Cheddar es una variedad de crisantemo conocida por su color vibrante y su uso en arreglos florales.', 6, 5, 14),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Gerbera nevada', 'La Gerbera Nevada es conocida por su elegante color blanco y es ideal para añadir un toque de pureza y sofisticación a cualquier arreglo floral.', 1, 5, 21),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Rosa Mandarina', 'La Rosa Mandarina es conocida por su vibrante color naranja y es ideal para añadir un toque de energía y calidez a cualquier arreglo floral.', 2, 5, 1),
+	(nextval('"esquemasProyecto".codigo_cat_flor'), 'Crisantemo Real', 'El crisantemo Real se distingue por sus pétalos largos y delicados que se disponen en capas, formando una flor exuberante y llena de vida. Los colores de esta flor son intensos y pueden variar, pero siempre mantienen una apariencia fresca y atractiva. Además, los crisantemos Reales son conocidos por su durabilidad, lo que los hace ideales para arreglos florales que necesitan mantenerse frescos durante varios días.', 3, 2, 14);
+
+INSERT INTO "esquemasProyecto"."historicos_Precios_Cat_Floristerias" ("fecha_Inicio", "precio_Unitario", "fecha_Final", "tamaño_Tallo", "codigo_Cat_Flor", id_floristeria)
+VALUES 
+	('2024-01-30', 0.7, '2024-02-15', 45, 1, 1),	
+	('2024-02-15', 1.10, NULL, 45, 1, 1),
+	('2024-03-15', 1.5, NULL, 60, 2, 2),
+	('2024-05-01', 1, NULL, 80, 3, 3),
+	('2024-05-01', 1, NULL, 70, 4, 3),
+	('2024-06-21', 0.80, NULL, 40, 5, 4),
+	('2024-06-30', 1.20, NULL, 65, 6, 5),
+	('2024-07-02', 1.20, NULL, 20, 7, 6),
+	('2024-10-12', 0.80, NULL, 55, 8, 1),
+	('2024-10-17', 0.60, NULL, 35, 9, 2), 
+	('2024-11-30', 0.70 , '2024-12-12', 65, 10, 3),
+	('2024-12-12', 1, NULL, 65, 10, 3);
+
+INSERT INTO "esquemasProyecto"."detalles_Bouquets" ("id_Bouquet", "cantidad_Bouquet", "tallo_Tamaño", descripcion, id_floristeria_bouquet, "codigo_Cat_Flor_Bouquet")
+VALUES 
+	(nextval('"esquemasProyecto".id_bouquet'), 15, 45, 'Un ramo de Gerberas Icy es como un soplo de aire fresco. Sus pétalos blancos y su centro amarillo brillante crean una combinación que transmite pureza y serenidad. Perfecto para ocasiones que celebran nuevos comienzos y la claridad de sentimientos.', 1, 1),
+	(nextval('"esquemasProyecto".id_bouquet'), 10, 40, 'Un ramo de Rosas Orange Crush es una explosión de energía y vitalidad. Sus vibrantes tonos naranjas simbolizan la felicidad y la pasión, haciendo de este ramo una elección ideal para expresar entusiasmo y creatividad.', 2, 2),
+	(nextval('"esquemasProyecto".id_bouquet'), 20, 50, 'Un ramo de Claveles Safari es una mezcla de colores intensos y fragancia suave. Con tonos que van del rojo al amarillo, este ramo transmite pasión, energía y alegría, perfecto para celebraciones y momentos especiales.', 3, 3),
+	(nextval('"esquemasProyecto".id_bouquet'), 30, 60, 'Un ramo de Crisantemos Dorito es un estallido de color y vida. Sus pétalos en tonos amarillos y naranjas simbolizan la alegría y el optimismo, haciendo de este ramo una elección ideal para transmitir felicidad y energía positiva.', 3, 4),
+	(nextval('"esquemasProyecto".id_bouquet'), 25, 30, 'Este elegante ramo está compuesto por crisantemos Chivas Dark, conocidos por su impresionante color bronce oscuro. Cada flor ha sido seleccionada cuidadosamente para asegurar la máxima frescura y calidad. El ramo es perfecto para añadir un toque de sofisticación y calidez a cualquier espacio, ya sea en el hogar o en la oficina.', 4, 5),
+	(nextval('"esquemasProyecto".id_bouquet'), 12, 60, 'Un ramo de Crisantemos Heartbeat es una declaración de amor y pasión. Sus pétalos en tonos rojos y rosados simbolizan la energía y la vitalidad, haciendo de este ramo una elección ideal para expresar sentimientos profundos y duraderos.', 5, 6),
+	(nextval('"esquemasProyecto".id_bouquet'), 40, 50, 'Este ramo vibrante y lleno de vida está compuesto por crisantemos Cheddar, conocidos por su deslumbrante color naranja. Cada flor ha sido seleccionada con esmero para garantizar la máxima frescura y durabilidad. Perfecto para iluminar cualquier espacio, este ramo aporta una energía cálida y acogedora.', 6, 7),
+	(nextval('"esquemasProyecto".id_bouquet'), 20, 55, 'Este hermoso ramo está compuesto por gerberas Nevada, conocidas por su elegante color blanco. Cada flor ha sido seleccionada cuidadosamente para asegurar la máxima frescura y calidad.', 1, 8),
+	(nextval('"esquemasProyecto".id_bouquet'), 25, 40, 'Este encantador ramo está compuesto por rosas Mandarina, conocidas por su vibrante color naranja. Cada flor ha sido seleccionada con esmero para asegurar la máxima frescura y calidad. El ramo es perfecto para añadir un toque de energía y calidez a cualquier espacio, ya sea en el hogar o en la oficina.', 2, 9),
+	(nextval('"esquemasProyecto".id_bouquet'), 15, 55, 'Un ramo de Crisantemos Reales es una muestra de elegancia y durabilidad. Sus pétalos largos y delicados en tonos intensos transmiten una apariencia fresca y atractiva, ideal para arreglos florales que necesitan mantenerse frescos durante varios días.', 3, 10);
+
+INSERT INTO "esquemasProyecto"."clientes_Naturales" ("doc_Identidad", "primer_Nombre", "primer_Apellido", "segundo_Apellido", "segundo_Nombre")
+VALUES 
+	(12345678, 'Juan', 'Pérez', 'Gómez', 'Carlos'),
+	(87654321, 'María', 'Rodríguez', 'López', 'Isabel'),
+	(23456789, 'Luis', 'Fernández', 'Martínez', 'Antonio'),
+	(98765432, 'Ana', 'García', 'Sánchez', 'Teresa'),
+	(34567890, 'Pedro', 'Martínez', 'Torres', 'Javier'),
+	(8765432, 'Laura', 'López', 'Ramírez', 'Elena'),
+	(45678901, 'José', 'González', 'Díaz', 'Manuel'),
+	(76543210, 'Carmen', 'Sánchez', 'Pérez', 'Patricia'),
+	(56789012, 'Miguel', 'Ramírez', 'Fernández', 'Alberto');
+
+INSERT INTO "esquemasProyecto"."clientes_Juridicos" ("doc_Identidad_Empresa", "nombre_Empresa")
+VALUES 
+	(48273619, 'Tecnología Avanzada S.A.'), 
+	(92736485, 'Construcciones Modernas'), 
+	(37482956, 'Servicios Financieros Globales'), 
+	(58392047, 'Alimentos Naturales S.A.'), 
+	(74829365, 'Transporte y Logística Integral'), 
+	(19283746, 'Energía Renovable S.A.'), 
+	(56473829, 'Consultoría Empresarial'), 
+	(83746592, 'Innovación Médica'), 
+	(29384756, 'Desarrollo de Software');
+
+INSERT INTO "esquemasProyecto".telefonos ("cod_Int", numero, doc_identidad, doc_iden_empresa, id_floristeria)
+VALUES 
+	(31, 201234567, NULL, NULL, 1),
+	(31, 102345678, 12345678, NULL, NULL),
+	(31, 303456789, NULL, 48273619, NULL),
+	(39, 0612345678, NULL, NULL, 2),
+	(39, 0223456789, 87654321, NULL, NULL),
+	(39, 05534567890, NULL, 92736485, NULL),
+	(34, 911234567, NULL, NULL, 3),
+	(34, 932345678, 23456789, NULL, NULL),
+	(34, 953456789, NULL, 37482956, NULL),
+	(381, 111234567, NULL, NULL, 4),
+	(381, 212345678, 98765432, NULL, NULL),
+	(381, 243456789, NULL, 58392047, NULL),
+	(1, 2025550173, NULL, NULL, 5),
+	(1, 2125550184, 34567890, NULL, NULL),
+	(1, 3055550195, 45678901, NULL, NULL),
+	(1, 4155550206, 56789012, NULL, NULL),
+	(1, 6175550217, NULL, 74829365, NULL),
+	(1, 7185550228, NULL, 19283746, NULL),
+	(52, 5512345678, NULL, NULL, 6),
+	(52, 3323456789, 8765432, NULL, NULL),
+	(52, 8134567890, 76543210, NULL, NULL),
+	(52, 5545678901, NULL, 56473829, NULL),
+	(52, 3356789012, NULL, 83746592, NULL),
+	(52, 8167890123, NULL, 29384756, NULL);
+	
+INSERT INTO "esquemasProyecto"."facturas_Floristerias" ("numero_Factura_Floristeria", "fecha_Emision_Fac_Floristeria", "total_Fac_Floristeria", id_floristeria_fac_floristeria, doc_iden_fac_floristeria, doc_iden_empresa_fac_floristeria)
+VALUES
+	(20240101, '2024-01-30', 262.5, 1, NULL, 48273619),
+	(20240201, '2024-02-01', 15, 2, 12345678, NULL),
+	(20240501, '2024-05-09', 2000, 3, NULL, 92736485),
+	(20240601, '2024-06-12', 3, 3, 87654321, NULL),
+	(20240602, '2024-06-16', 30, 3, 23456789, NULL),
+	(20241201, '2024-12-15', 2, 3, 98765432, NULL),
+	(20241202, '2024-12-16', 1600, 4, NULL, 29384756),
+	(20241203, '2024-12-17', 720, 5, NULL, 83746592),
+	(20241204, '2024-12-18', 6, 2, 56789012, NULL);
+
+
+INSERT INTO "esquemasProyecto"."detalles_Fac_Floristerias" ("id_Detalle_Factura", cantidad, "puntuacion_Precio", "puntuacion_Calidad", promedio, "codigo_Catalogo_flor", "id_floristeria_catalogo_flor", "id_Detalle_Bouquet", "codigo_Cat_Det_Bouquet", "id_floristeria_detalle_bouquet", id_floristeria_det_fac_flor, numero_factura)
+VALUES
+   	(nextval('"esquemasProyecto".det_fac_floristeria'), 25, 5, 5, 5, NULL, NULL, 1, 1, 1, 1, 20240101),
+    (nextval('"esquemasProyecto".det_fac_floristeria'), 1, 4, 5, 4.5, NULL, NULL, 2, 2, 2, 2, 20240201),
+    (nextval('"esquemasProyecto".det_fac_floristeria'), 100, 4, 4, 4, NULL, NULL, 3, 3, 3, 3, 20240501),
+    (nextval('"esquemasProyecto".det_fac_floristeria'), 3, 5, 5, 5, 4, 3, NULL, NULL, NULL, 3, 20240601),
+    (nextval('"esquemasProyecto".det_fac_floristeria'), 1, 5, 5, 5, NULL, NULL, 4, 4, 3, 3, 20240602),
+    (nextval('"esquemasProyecto".det_fac_floristeria'), 2, 5, 3, 4, 10, 3, NULL, NULL, NULL, 3, 20241201),
+	(nextval('"esquemasProyecto".det_fac_floristeria'), 80, 4, 3, 3.5, NULL, NULL, 5, 5, 4, 4, 20241202),
+	(nextval('"esquemasProyecto".det_fac_floristeria'), 50, 5, 5, 5, NULL, NULL, 6, 6, 5, 5, 20241203),
+	(nextval('"esquemasProyecto".det_fac_floristeria'), 10, 5, 5, 5, 9, 2, NULL, NULL, NULL, 2, 20241204);
+	
+INSERT INTO "esquemasProyecto".significados ("id_Significado", "tipo_Significado", "descripcion_Significado")
+VALUES
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Las rosas rojas son perfectas para el Día de San Valentín o aniversarios.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Amor'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para la primavera y celebraciones de Pascua.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Afecto'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para cumpleaños y celebraciones de amistad.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Inocencia'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para alegrar el día de alguien o para decoraciones de verano.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Optimismo'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para eventos elegantes y aniversarios.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Belleza'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para bodas y ceremonias religiosas.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Pureza'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecto para el Día de la Madre y celebraciones de logros.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Amor'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para funerales y ceremonias de despedida.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Renacimiento'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para bodas y aniversarios.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Gratitud'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para decoraciones de otoño y eventos formales.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Dignidad'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para regalos de amistad y agradecimiento.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Lealtad'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para celebraciones de logros y graduaciones.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Fuerza'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para bodas y aniversarios.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Inocencia'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para funerales y homenajes.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Honestidad'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecto para bodas y eventos románticos.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Amor'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para ceremonias espirituales y meditaciones.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Pureza'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para conmemoraciones y homenajes.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Consuelo'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para decoraciones de primavera y jardines.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Gratitud'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecto para regalos de amistad y agradecimiento.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Amistad'), 
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Ideal para eventos formales y decoraciones de primavera'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Esperanza'),
+    (nextval('"esquemasProyecto".id_significado'), 'OCASION', 'Perfecta para cumpleaños y celebraciones alegres.'),    
+    (nextval('"esquemasProyecto".id_significado'), 'SENTIMIENTO', 'Alegría');
+	
+INSERT INTO "esquemasProyecto".enlaces ("id_Enlace", "descripcion_Enlace", id_color_enlace, id_flor_corte, id_significado)
+VALUES
+	(nextval('"esquemasProyecto".id_enlace'), NULL, 1, 1, 1),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 1, 2),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 2, 3),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 2, 4),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 3, 5),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 3, 6),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 4, 7),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 4, 8),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 5, 9),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 5, 10),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 6, 11),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 6, 12),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 7, 13),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 7, 14),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 8, 15),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 8, 16),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 9, 17),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 9, 18),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 10, 19),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 10, 20),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 11, 21),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 11, 22),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 12, 23),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 12, 24),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 13, 25),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 13, 26),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 14, 27),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 14, 28),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 15, 29),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 15, 30),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 16, 31),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 16, 32),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 17, 33),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 17, 34),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 18, 35),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 18, 36),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 19, 37),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 19, 38),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 20, 39),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 20, 40),
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 21, 41),	
+	(nextval('"esquemasProyecto".id_enlace'), NULL, NULL, 21, 42);	
+
+
+

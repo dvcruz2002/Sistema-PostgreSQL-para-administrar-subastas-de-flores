@@ -1,0 +1,700 @@
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_ganancias_floristeria(
+    id_floristeria numeric, 
+    fecha_inicio date, 
+    fecha_final date
+)
+RETURNS numeric AS $$
+DECLARE
+    total_ventas numeric;
+BEGIN
+    SELECT COALESCE(ROUND(SUM("total_Fac_Floristeria"), 2), 0) INTO total_ventas 
+    FROM "esquemasProyecto"."facturas_Floristerias"  
+    WHERE id_floristeria_fac_floristeria = id_floristeria 
+      AND "fecha_Emision_Fac_Floristeria" >= fecha_inicio 
+      AND "fecha_Emision_Fac_Floristeria" <= fecha_final;
+
+    RETURN total_ventas;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_gastos_floristeria(
+    id_floristeria numeric, 
+    fecha_inicio date, 
+    fecha_final date
+)
+RETURNS numeric AS $$
+DECLARE
+    total_gastos numeric;
+BEGIN
+    SELECT COALESCE(ROUND(SUM(total), 2), 0) INTO total_gastos 
+    FROM "esquemasProyecto"."facturas_Subastas"
+    WHERE id_floristeria_subasta = id_floristeria 
+      AND "fecha_Emision" >= fecha_inicio 
+      AND "fecha_Emision" <= fecha_final;
+
+    RETURN total_gastos;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".generar_numero_fac_floristeria(fecha_fac date)
+RETURNS numeric AS $$
+DECLARE
+fecha_inicio date := date_trunc('month', fecha_fac);
+fecha_final date := date_trunc('month', fecha_fac) + interval '1 month' - interval '1 day';
+fecha_letras varchar := TO_CHAR(fecha_fac, 'YYYYMM');
+numero_emision varchar;
+numero_final numeric;
+cantidad_facturas numeric;
+BEGIN
+ SELECT COUNT("numero_Factura_Floristeria") INTO cantidad_facturas FROM "esquemasProyecto"."facturas_Floristerias" 
+ WHERE "fecha_Emision_Fac_Floristeria" BETWEEN fecha_inicio AND fecha_final ;
+ IF( cantidad_facturas = 0) THEN
+   numero_emision := LPAD(CAST(1 AS VARCHAR), 2, '0');
+   fecha_letras := fecha_letras || numero_emision;
+   numero_final := TO_NUMBER(fecha_letras, '99999999');
+ ELSIF (cantidad_facturas >=1 AND cantidad_facturas <= 8) THEN
+   cantidad_facturas := cantidad_facturas + 1;
+   numero_emision := LPAD(CAST(cantidad_facturas AS VARCHAR), 2, '0');
+   fecha_letras := fecha_letras || numero_emision;
+   numero_final := TO_NUMBER(fecha_letras, '99999999');
+ ELSE
+   cantidad_facturas := cantidad_facturas + 1;
+   numero_emision := CAST(cantidad_facturas AS VARCHAR);
+   fecha_letras := fecha_letras || numero_emision;
+   numero_final := TO_NUMBER(fecha_letras, '9999999999');
+ END IF;   
+RETURN numero_final;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".facturacion_floristeria(id_floristeria NUMERIC, doc_identidad NUMERIC) RETURNS NUMERIC AS $$
+DECLARE
+    numero_factura NUMERIC;
+    cliente_natural BOOLEAN;
+BEGIN
+    PERFORM 1 FROM "esquemasProyecto"."clientes_Naturales" WHERE "doc_Identidad" = doc_identidad;
+    IF FOUND THEN
+        cliente_natural := TRUE;
+    ELSE
+        PERFORM 1 FROM "esquemasProyecto"."clientes_Juridicos" WHERE "doc_Identidad_Empresa" = doc_identidad;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Cliente no encontrado';
+        ELSE
+            cliente_natural := FALSE;
+        END IF;
+    END IF;
+
+    numero_factura := "esquemasProyecto".generar_numero_fac_floristeria(id_floristeria, CURRENT_DATE);
+
+    INSERT INTO "esquemasProyecto"."facturas_Floristerias"(
+        "numero_Factura_Floristeria", "fecha_Emision_Fac_Floristeria", "total_Fac_Floristeria", "id_floristeria_fac_floristeria", "doc_iden_fac_floristeria", "doc_iden_empresa_fac_floristeria" )
+    VALUES (
+        numero_factura, CURRENT_DATE, 0, id_floristeria, CASE WHEN cliente_natural THEN doc_identidad ELSE NULL END, CASE WHEN NOT cliente_natural THEN doc_identidad ELSE NULL END);
+
+    RETURN numero_factura;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_subastadoras()
+RETURNS SETOF "esquemasProyecto".subastadoras AS $$
+BEGIN 
+  RETURN QUERY
+     SELECT * FROM "esquemasProyecto".subastadoras;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_productores()
+RETURNS SETOF "esquemasProyecto".productores AS $$
+BEGIN 
+  RETURN QUERY
+     SELECT * FROM "esquemasProyecto".productores;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_floristerias()
+RETURNS SETOF "esquemasProyecto".floristerias AS $$
+BEGIN 
+  RETURN QUERY
+     SELECT * FROM "esquemasProyecto".floristerias;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_contactos()
+RETURNS SETOF "esquemasProyecto"."contactos_Subastas" AS $$
+BEGIN 
+  RETURN QUERY
+     SELECT * FROM "esquemasProyecto"."contactos_Subastas";
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_cat_flor_por_promedios_floristeria(p_id_floristeria numeric)
+RETURNS TABLE(id_Flor numeric, nombre_Comun VARCHAR, average_promedio numeric) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT f."id_FlorCorte", f."nombre_Comun", COALESCE(ROUND(AVG(d.promedio), 2), 0) AS average_promedio
+    FROM "esquemasProyecto"."flores_Corte" AS f,
+         "esquemasProyecto"."detalles_Fac_Floristerias" AS d 
+    WHERE f."id_FlorCorte" = (
+          SELECT c."id_flor_corte_catalogo_floristerias" 
+          FROM "esquemasProyecto"."catalogos_Floristerias" AS c 
+          WHERE c.codigo = d."codigo_Catalogo_flor" 
+             OR c.codigo = d."codigo_Cat_Det_Bouquet"
+      ) AND d.id_floristeria_det_fac_flor = p_id_floristeria
+    GROUP BY f."nombre_Comun", f."id_FlorCorte"
+    HAVING AVG(d.promedio) > 0  
+    ORDER BY average_promedio DESC;
+END;
+$$ LANGUAGE plpgsql; 
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_cat_flor_sin_promedio_floristeria(p_id_floristeria numeric)
+RETURNS TABLE(id_flor numeric, nombre_Comun varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT f."id_FlorCorte",f."nombre_Comun"
+    FROM "esquemasProyecto"."flores_Corte" AS f
+    WHERE f."id_FlorCorte" NOT IN (
+        SELECT c."id_flor_corte_catalogo_floristerias"
+        FROM "esquemasProyecto"."catalogos_Floristerias" AS c
+        WHERE EXISTS (
+            SELECT 1
+            FROM "esquemasProyecto"."detalles_Fac_Floristerias" AS d
+            WHERE (c.codigo = d."codigo_Catalogo_flor" OR c.codigo = d."codigo_Cat_Det_Bouquet")
+              AND d.id_floristeria_det_fac_flor = p_id_floristeria
+        ) AND c.id_floristeria_catalogo  = p_id_floristeria
+    ) AND f."id_FlorCorte" IN(SELECT c."id_flor_corte_catalogo_floristerias"
+        FROM "esquemasProyecto"."catalogos_Floristerias" AS c WHERE c.id_floristeria_catalogo = p_id_floristeria)
+    GROUP BY f."id_FlorCorte"
+    ORDER BY f."nombre_Comun" ASC;  -- Ordenar alfabéticamente por nombre común
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_nombre_comun_por_productor(
+    idProductor numeric
+)
+RETURNS TABLE (
+    nombre_Comun varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT DISTINCT "flores_Corte"."nombre_Comun"
+    FROM "esquemasProyecto"."catalogos_Productores", "esquemasProyecto"."flores_Corte"
+    WHERE "catalogos_Productores".id_florcorte = "flores_Corte"."id_FlorCorte"
+      AND "catalogos_Productores".id_productor = idProductor;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flores_devolver_id()
+RETURNS TABLE (
+    id numeric,
+    nombre varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_FlorCorte" AS id, "nombre_Comun" AS nombre
+    FROM "esquemasProyecto"."flores_Corte";
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_productores_devolver_id()
+RETURNS TABLE (
+    id numeric,
+    nombre varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_Productor" AS id, "productores".nombre
+    FROM "esquemasProyecto".productores;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flor_por_productor(
+    p_id_productor numeric,
+    p_nombre_flor TEXT
+)
+RETURNS TABLE (
+    nombre_flor character varying(20),
+    vbn numeric
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "catalogos_Productores"."nombre_Flor" AS nombre_flor, "catalogos_Productores"."VBN" AS vbn
+    FROM "esquemasProyecto"."catalogos_Productores", "esquemasProyecto"."flores_Corte"
+    WHERE "catalogos_Productores".id_florcorte = "flores_Corte"."id_FlorCorte"
+      AND "catalogos_Productores".id_productor = p_id_productor 
+      AND "flores_Corte"."nombre_Comun" = p_nombre_flor;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".mostrar_productores()
+RETURNS TABLE (
+    id_Productor numeric,
+    nombre varchar,
+    direccion varchar,
+    telefono varchar,
+    email varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_Productor", "productores".nombre, direccion, telefono, email
+    FROM "esquemasProyecto".productores;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".mostrar_facturas()
+RETURNS TABLE (
+    numero_Factura numeric,
+    fecha_Emision date,
+    envio varchar,
+    total numeric,
+    nombre_floristeria varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        f."numero_Factura", 
+        f."fecha_Emision", 
+        f.envio, 
+        f.total, 
+        (SELECT fl.nombre FROM "esquemasProyecto".floristerias fl WHERE fl."id_Floristeria" = f.id_floristeria_subasta) AS nombre_floristeria
+    FROM 
+        "esquemasProyecto"."facturas_Subastas" AS f;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_datos_factura(numero_factura numeric)
+RETURNS TABLE(fecha_emision DATE, envio_factura VARCHAR(1), id_subastadora NUMERIC, id_floristeria NUMERIC, total_factura NUMERIC) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "fecha_Emision", envio AS envio_factura, id_subastadora_subasta, id_floristeria_subasta, total AS total_factura
+    FROM "esquemasProyecto"."facturas_Subastas"
+    WHERE "numero_Factura" = numero_factura;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_nombre_subastadora(id_subastadora numeric)
+RETURNS TABLE(nombre_subastadora varchar(35)) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT nombre AS nombre_subastadora
+    FROM "esquemasProyecto".subastadoras
+    WHERE "id_Subastadora" = id_subastadora;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_nombre_productor(id_productor numeric)
+RETURNS TABLE(nombre_productor varchar(35)) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT nombre AS nombre_productor
+    FROM "esquemasProyecto".productores
+    WHERE "id_Productor" = id_productor;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_nombre_floristeria(id_floristeria numeric)
+RETURNS TABLE(nombre_floristeria varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT nombre AS nombre_floristeria
+    FROM "esquemasProyecto".floristerias
+    WHERE "id_Floristeria" = id_floristeria;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_nombre_flor_productor(vbn_lote numeric)
+RETURNS TABLE (nombre_flor varchar(25)) AS $$
+BEGIN
+   RETURN QUERY 
+   SELECT "nombre_Flor"
+   FROM "esquemasProyecto"."catalogos_Productores"
+   WHERE "VBN" = vbn_lote;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_datos_lotes(num_factura numeric)
+RETURNS TABLE(id_lote numeric, nombre_comun varchar(20), precio_final numeric) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "lotes"."id_Lote", "flores_Corte"."nombre_Comun", "lotes"."precio_Final"
+    FROM "esquemasProyecto".lotes
+    JOIN "esquemasProyecto"."catalogos_Productores" ON "lotes".vbn_lote = "catalogos_Productores"."VBN"
+    JOIN "esquemasProyecto"."flores_Corte" ON "catalogos_Productores"."id_florcorte" = "flores_Corte"."id_FlorCorte"
+    WHERE "lotes".numero_factura = num_factura;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_total(num_factura numeric)
+RETURNS NUMERIC AS $$
+DECLARE
+    total numeric := 0;
+    envio_factura varchar(1);
+BEGIN
+    SELECT envio INTO envio_factura
+    FROM "esquemasProyecto"."facturas_Subastas"
+    WHERE "numero_Factura" = num_factura;
+
+    SELECT SUM("precio_Final") INTO total
+    FROM "esquemasProyecto".lotes
+    WHERE "numero_factura" = num_factura;
+
+    IF envio_factura = 'S' THEN
+        total := total * 1.10;
+    END IF;
+
+    RETURN total;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_porcentaje_total(p_id_productor numeric)
+RETURNS NUMERIC AS $$
+DECLARE
+    v_total_porcentaje numeric;
+BEGIN
+    -- Calcular el porcentaje total de producción de la productora en todos sus contratos
+    SELECT COALESCE(SUM("porcentaje_Produccion"), 0) INTO v_total_porcentaje
+    FROM "esquemasProyecto".contratos
+    WHERE "id_productor" = p_id_productor AND "fecha_Cancelacion" IS NULL AND "id_ContratoBase" IS NULL;
+
+    RETURN v_total_porcentaje; -- Retornar el total calculado
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_ventas_productor_multa(
+    p_id_contrato numeric,
+    p_id_subastadora_contrato numeric,
+    p_id_productor_contrato numeric,
+    p_fecha_inicio date,
+    p_fecha_fin date
+) RETURNS NUMERIC AS $$
+DECLARE
+    v_monto_lotes numeric;
+BEGIN
+
+ --Extrae los numeros de factura correpondiente a la subastadora entre las fechas correspondientes y los suma 
+    SELECT SUM("precio_Final" * 0.2) INTO v_monto_lotes
+    FROM "esquemasProyecto".lotes
+    WHERE numero_factura IN (
+        SELECT "numero_Factura"
+        FROM "esquemasProyecto"."facturas_Subastas"
+        WHERE id_subastadora_subasta = p_id_subastadora_contrato
+          AND "fecha_Emision" >= p_fecha_inicio
+          AND "fecha_Emision" < p_fecha_fin
+    )
+    AND id_contrato_lote = p_id_contrato
+    AND id_productor_lote = p_id_productor_contrato;
+
+    RETURN COALESCE(v_monto_lotes, 0); -- Retorna 0 si no hay montos
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_ventas_productor(
+    p_id_contrato numeric,
+    p_id_subastadora_contrato numeric,
+    p_id_productor_contrato numeric,
+    p_fecha_inicio date,
+    p_fecha_fin date
+) RETURNS NUMERIC AS $$
+DECLARE
+    v_monto_lotes numeric;
+BEGIN
+
+ --Extrae los numeros de factura correpondiente a la subastadora entre las fechas correspondientes y los suma 
+    SELECT SUM("precio_Final") INTO v_monto_lotes
+    FROM "esquemasProyecto".lotes
+    WHERE numero_factura IN (
+        SELECT "numero_Factura"
+        FROM "esquemasProyecto"."facturas_Subastas"
+        WHERE id_subastadora_subasta = p_id_subastadora_contrato
+          AND "fecha_Emision" >= p_fecha_inicio
+          AND "fecha_Emision" <= p_fecha_fin
+    )
+    AND id_contrato_lote = p_id_contrato
+    AND id_productor_lote = p_id_productor_contrato;
+
+    RETURN COALESCE(v_monto_lotes, 0); -- Retorna 0 si no hay montos
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".calcular_comision(clasificacion varchar(2), contrato numeric, subastadora numeric, productor numeric, fecha_inicio date, fecha_final date)
+RETURNS NUMERIC AS $$
+DECLARE
+ comision numeric;
+BEGIN
+ comision:= "esquemasProyecto".calcular_ventas_productor(contrato, subastadora, productor, fecha_inicio, fecha_final);
+IF(clasificacion = 'CA') THEN 
+ comision:= comision * 0.005;
+END IF;
+IF(clasificacion = 'CB') THEN 
+ comision:= comision * 0.01;
+END IF;
+IF(clasficacion = 'CC') THEN
+ comision:= comision * 0.02;
+END IF;
+IF(clasficacion= 'CG') THEN
+  comision:= comision * 0.05;
+END IF;
+IF(clasficacion = 'KA') THEN
+ comision:= comision * 0.0025;
+END IF;
+RETURN comision;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flores_corte()
+RETURNS TABLE(id_flor_corte numeric, nombre_comun varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_FlorCorte", "nombre_Comun"
+    FROM "esquemasProyecto"."flores_Corte";
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flores_floristeria(id_floristeria numeric)
+RETURNS TABLE(id_flor_corte numeric, nombre_comun varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT DISTINCT
+        (SELECT "id_FlorCorte" FROM "esquemasProyecto"."flores_Corte" WHERE "id_FlorCorte" = cf.id_flor_corte_catalogo_floristerias) AS id_flor_corte,
+        (SELECT "nombre_Comun" FROM "esquemasProyecto"."flores_Corte" WHERE "id_FlorCorte" = cf.id_flor_corte_catalogo_floristerias) AS nombre_comun
+    FROM 
+        "esquemasProyecto"."catalogos_Floristerias" AS cf
+    WHERE 
+        cf.id_floristeria_catalogo = id_floristeria;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_floristerias_devolver_id()
+RETURNS TABLE (
+    id numeric,
+    nombre varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_Floristeria" AS id, floristerias.nombre
+    FROM "esquemasProyecto".floristerias;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_colores_devolver_id()
+RETURNS TABLE (
+    id numeric,
+    nombre varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_Color" AS id, colores.nombre
+    FROM "esquemasProyecto".colores;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flores_corte_devolver_id()
+RETURNS TABLE (
+    id numeric,
+    nombre varchar
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "id_FlorCorte" AS id, "nombre_Comun" AS nombre
+    FROM "esquemasProyecto"."flores_Corte";
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_flor_por_floristeria(id_floristeria numeric)
+RETURNS TABLE(codigo numeric, nombre_catalogo varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT cf.codigo, cf."nombre_Propio" AS nombre_catalogo
+    FROM "esquemasProyecto"."catalogos_Floristerias" AS cf
+    WHERE cf.id_floristeria_catalogo = id_floristeria;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_cortes_por_floristeria(id_floristeria numeric)
+RETURNS TABLE(nombre_comun varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT DISTINCT fc."nombre_Comun" AS nombre_comun
+    FROM "esquemasProyecto"."catalogos_Floristerias" AS cf,
+         "esquemasProyecto"."flores_Corte" AS fc
+    WHERE cf.id_flor_corte_catalogo_floristerias = fc."id_FlorCorte"
+      AND cf.id_floristeria_catalogo = id_floristeria;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_bouquets_por_floristeria(id_floristeria numeric)
+RETURNS TABLE(nombre_bouquet varchar) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT cf."nombre_Propio" AS nombre_bouquet
+    FROM "esquemasProyecto"."catalogos_Floristerias" cf,
+         "esquemasProyecto"."detalles_Bouquets" dbs
+    WHERE dbs.id_floristeria_bouquet = id_floristeria
+      AND dbs."codigo_Cat_Flor_Bouquet" = cf.codigo;
+END;
+$$ LANGUAGE plpgsql;;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_detalles_flor_por_vbn(
+    p_vbn numeric
+)
+RETURNS TABLE (
+    nombre_flor character varying(20),
+    genero_especie character varying(20),
+    etimologia character varying,
+    colores character varying,
+    temperatura character varying
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        (SELECT "catalogos_Productores"."nombre_Flor"
+         FROM "esquemasProyecto"."catalogos_Productores"
+         WHERE "catalogos_Productores"."VBN" = p_vbn) AS nombre_flor,
+        "flores_Corte"."genero_Especie", 
+        "flores_Corte".etimologia,
+        "flores_Corte".colores,
+        "flores_Corte".temperatura
+    FROM "esquemasProyecto"."flores_Corte"
+    WHERE "flores_Corte"."id_FlorCorte" = (
+        SELECT "catalogos_Productores".id_florcorte
+        FROM "esquemasProyecto"."catalogos_Productores"
+        WHERE "catalogos_Productores"."VBN" = p_vbn
+    );
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_informacion_flor(
+    p_id_floristeria numeric,
+    p_nombre_flor varchar
+)
+RETURNS TABLE (
+    color_nombre varchar,
+    categoria varchar,
+    codigo_color varchar,
+    longitud numeric,
+    precio numeric
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        (SELECT "colores"."nombre"
+         FROM "esquemasProyecto"."colores"
+         WHERE "colores"."id_Color" = (
+             SELECT "catalogos_Floristerias"."id_color"
+             FROM "esquemasProyecto"."catalogos_Floristerias"
+             WHERE "catalogos_Floristerias"."nombre_Propio" = p_nombre_flor
+             AND "catalogos_Floristerias"."id_floristeria_catalogo" = p_id_floristeria
+         )) AS color_nombre,
+        (SELECT "flores_Corte"."genero_Especie"
+         FROM "esquemasProyecto"."flores_Corte"
+         WHERE "flores_Corte"."id_FlorCorte" = (
+             SELECT "catalogos_Floristerias"."id_flor_corte_catalogo_floristerias"
+             FROM "esquemasProyecto"."catalogos_Floristerias"
+             WHERE "catalogos_Floristerias"."nombre_Propio" = p_nombre_flor
+             AND "catalogos_Floristerias"."id_floristeria_catalogo" = p_id_floristeria
+         )) AS categoria,
+        (SELECT "colores"."codigo_Color"
+         FROM "esquemasProyecto"."colores"
+         WHERE "colores"."id_Color" = (
+             SELECT "catalogos_Floristerias"."id_color"
+             FROM "esquemasProyecto"."catalogos_Floristerias"
+             WHERE "catalogos_Floristerias"."nombre_Propio" = p_nombre_flor
+             AND "catalogos_Floristerias"."id_floristeria_catalogo" = p_id_floristeria
+         )) AS codigo_color,
+        (SELECT "historicos_Precios_Cat_Floristerias"."tamaño_Tallo"
+         FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+         WHERE "historicos_Precios_Cat_Floristerias"."codigo_Cat_Flor" = (
+             SELECT "catalogos_Floristerias"."codigo"
+             FROM "esquemasProyecto"."catalogos_Floristerias"
+             WHERE "catalogos_Floristerias"."nombre_Propio" = p_nombre_flor
+             AND "catalogos_Floristerias"."id_floristeria_catalogo" = p_id_floristeria
+         ) AND "historicos_Precios_Cat_Floristerias"."id_floristeria" = p_id_floristeria
+         AND "historicos_Precios_Cat_Floristerias"."fecha_Final" IS NULL) AS longitud,
+        (SELECT "historicos_Precios_Cat_Floristerias"."precio_Unitario"
+         FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+         WHERE "historicos_Precios_Cat_Floristerias"."codigo_Cat_Flor" = (
+             SELECT "catalogos_Floristerias"."codigo"
+             FROM "esquemasProyecto"."catalogos_Floristerias"
+             WHERE "catalogos_Floristerias"."nombre_Propio" = p_nombre_flor
+             AND "catalogos_Floristerias"."id_floristeria_catalogo" = p_id_floristeria
+         ) AND "historicos_Precios_Cat_Floristerias"."id_floristeria" = p_id_floristeria
+         AND "historicos_Precios_Cat_Floristerias"."fecha_Final" IS NULL) AS precio;
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".recomendar_flores(palabras TEXT, id_floristeria numeric, tipo_busqueda TEXT)
+RETURNS TABLE(flor_id numeric, nombre_flor varchar, tipo varchar, descripcion varchar, nombre_color varchar, nombre_propio varchar) AS $$
+DECLARE
+    palabras_array TEXT[];
+	tipobus VARCHAR;
+BEGIN
+    palabras_array := string_to_array(palabras, ' ');
+
+    RETURN QUERY
+    SELECT DISTINCT
+        f."id_FlorCorte" AS flor_id,
+        f."nombre_Comun" AS nombre_flor,
+        'Color'::varchar AS tipo,
+        c.descripcion AS descripcion,
+        c.nombre AS nombre_color,
+        cf."nombre_Propio"
+    FROM
+        "esquemasProyecto"."catalogos_Floristerias" cf
+    JOIN
+        "esquemasProyecto"."flores_Corte" f ON cf.id_flor_corte_catalogo_floristerias = f."id_FlorCorte"
+    JOIN
+        "esquemasProyecto".enlaces e ON f."id_FlorCorte" = e.id_flor_corte
+    JOIN
+        "esquemasProyecto".colores c ON cf.id_color = c."id_Color"
+    WHERE
+        cf.id_floristeria_catalogo = id_floristeria
+        AND (tipo_busqueda = 'COLOR' OR tipo_busqueda = '')
+        AND EXISTS (
+            SELECT *
+            FROM unnest(palabras_array) AS palabra
+            WHERE c.nombre ILIKE '%' || palabra || '%' OR
+                  c.descripcion ILIKE '%' || palabra || '%'
+        )
+    UNION ALL
+    SELECT DISTINCT
+        f."id_FlorCorte" AS flor_id,
+        f."nombre_Comun" AS nombre_flor,
+        s."tipo_Significado" AS tipo,
+        s."descripcion_Significado" AS descripcion,
+        '' AS nombre_color,
+        cf."nombre_Propio"
+    FROM
+        "esquemasProyecto"."catalogos_Floristerias" cf
+    JOIN
+        "esquemasProyecto"."flores_Corte" f ON cf.id_flor_corte_catalogo_floristerias = f."id_FlorCorte"
+    JOIN
+        "esquemasProyecto".enlaces e ON f."id_FlorCorte" = e.id_flor_corte
+    JOIN
+        "esquemasProyecto".significados s ON e.id_significado = s."id_Significado"
+    WHERE
+        cf.id_floristeria_catalogo = id_floristeria
+        AND (
+            (tipo_busqueda = 'OCASION' AND s."tipo_Significado" = 'OCASION')
+            OR (tipo_busqueda = 'SENTIMIENTO' AND s."tipo_Significado" = 'SENTIMIENTO')
+            OR (tipo_busqueda = '')
+        )
+        AND EXISTS (
+            SELECT *
+            FROM unnest(palabras_array) AS palabra
+            WHERE s."descripcion_Significado" ILIKE '%' || palabra || '%'
+        );
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE FUNCTION "esquemasProyecto".obtener_precios_activos_floristeria(
+    p_id_floristeria numeric
+) RETURNS TABLE(fecha_Inicio date, precio_Unitario numeric, tamaño_Tallo numeric, codigo_Cat_Flor numeric) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT "fecha_Inicio", "precio_Unitario", "tamaño_Tallo", "codigo_Cat_Flor"
+    FROM "esquemasProyecto"."historicos_Precios_Cat_Floristerias"
+    WHERE id_floristeria = p_id_floristeria
+      AND "fecha_Final" IS NULL;
+END;
+$$ LANGUAGE plpgsql;
